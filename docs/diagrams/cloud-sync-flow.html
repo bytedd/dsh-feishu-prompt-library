@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的词库 · 云端自动同步</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --paper: #f7f4ed;
+      --ink: #202720;
+      --muted: #6d756c;
+      --soft: #969b93;
+      --accent: #226b57;
+      --sans: 'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+      --serif: 'Instrument Serif', 'Songti SC', 'Noto Serif SC', serif;
+      --mono: 'Geist Mono', 'SFMono-Regular', Consolas, monospace;
+    }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 32px;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: var(--sans);
+    }
+    .frame { width: 100%; max-width: 1080px; }
+    .eyebrow {
+      margin-bottom: 8px;
+      color: var(--muted);
+      font: 500 10px var(--mono);
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+    h1 {
+      max-width: 760px;
+      margin-bottom: 24px;
+      color: var(--ink);
+      font: 400 clamp(32px, 4vw, 48px)/1.08 var(--serif);
+      letter-spacing: -.03em;
+    }
+    .diagram-container { width: 100%; max-width: 100%; overflow-x: auto; }
+    svg { display: block; width: 100%; min-width: 960px; }
+    @media (max-width: 1024px) {
+      body { padding: 24px 0; }
+      .frame { padding: 0 24px; }
+      .diagram-container { padding-right: 24px; }
+    }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="frame">
+    <p class="eyebrow">我的词库 · cloud sync</p>
+    <h1>在 DSH 里管理，提示词自动同步到飞书。</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="cloud-sync-title cloud-sync-desc">
+        <title id="cloud-sync-title">提示词云端自动同步到飞书</title>
+        <desc id="cloud-sync-desc">在 DSH 的新增、修改或删除操作由我的词库在后台自动同步到飞书多维表格，本地页面无需等待同步完成。</desc>
+        <rect width="100%" height="100%" fill="#f7f4ed"/>
+
+        <g aria-hidden="true">
+          <rect x="144" y="240" width="224" height="48" fill="rgba(32,39,32,0.05)" data-role="rail" data-step="manage" data-index="1"/>
+          <rect x="368" y="240" width="224" height="48" fill="rgba(34,107,87,0.08)" stroke="#226b57" stroke-width="1" data-role="rail" data-step="sync" data-index="2" data-focal="true"/>
+          <rect x="592" y="240" width="224" height="48" fill="rgba(32,39,32,0.05)" data-role="rail" data-step="feishu" data-index="3"/>
+        </g>
+
+        <g font-family="'Geist Mono', monospace" font-size="8" font-weight="600" letter-spacing="0.14em" text-anchor="middle">
+          <text x="256" y="164" fill="#6d756c" data-role="number" data-step="manage">01</text>
+          <text x="480" y="164" fill="#226b57" data-role="number" data-step="sync">02</text>
+          <text x="704" y="164" fill="#6d756c" data-role="number" data-step="feishu">03</text>
+        </g>
+
+        <g aria-hidden="true" stroke-width="1">
+          <line x1="256" y1="184" x2="256" y2="220" stroke="#969b93"/>
+          <line x1="480" y1="184" x2="480" y2="220" stroke="#226b57"/>
+          <line x1="704" y1="184" x2="704" y2="220" stroke="#969b93"/>
+
+          <circle cx="256" cy="264" r="36" fill="#f7f4ed" stroke="#202720" data-role="medallion" data-step="manage"/>
+          <circle cx="480" cy="264" r="36" fill="rgba(34,107,87,0.08)" stroke="#226b57" data-role="medallion" data-step="sync" data-focal="true"/>
+          <circle cx="704" cy="264" r="36" fill="#f7f4ed" stroke="#202720" data-role="medallion" data-step="feishu"/>
+        </g>
+
+        <g aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+          <g transform="translate(244 252)" stroke="#202720">
+            <path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0"/>
+            <path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/>
+          </g>
+          <g transform="translate(468 252)" stroke="#226b57">
+            <path d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4"/>
+            <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>
+          </g>
+          <g transform="translate(692 252)" stroke="#202720">
+            <path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0"/>
+            <path d="M4 6v6a8 3 0 0 0 16 0v-6"/>
+            <path d="M4 12v6a8 3 0 0 0 16 0v-6"/>
+          </g>
+        </g>
+
+        <g font-family="'Geist', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">
+          <text x="256" y="356" fill="#202720" font-size="16" font-weight="600">在 DSH 管理</text>
+          <text x="256" y="386" fill="#6d756c" font-size="12">新增 · 修改 · 删除</text>
+          <text x="256" y="406" fill="#6d756c" font-size="12">本地立即生效</text>
+
+          <text x="480" y="356" fill="#226b57" font-size="16" font-weight="600">后台自动同步</text>
+          <text x="480" y="386" fill="#6d756c" font-size="12">无需手动导入导出</text>
+          <text x="480" y="406" fill="#6d756c" font-size="12">页面无需等待</text>
+
+          <text x="704" y="356" fill="#202720" font-size="16" font-weight="600">飞书多维表格</text>
+          <text x="704" y="386" fill="#6d756c" font-size="12">云端随时可查</text>
+          <text x="704" y="406" fill="#6d756c" font-size="12">换设备继续使用</text>
+        </g>
+
+        <text x="480" y="500" fill="#6d756c" font-family="'Geist', 'PingFang SC', sans-serif" font-size="14" font-weight="500" text-anchor="middle">
+          本地优先，不把云端同步的等待变成使用提示词的等待。
+        </text>
+      </svg>
+    </div>
+  </main>
+</body>
+</html>
