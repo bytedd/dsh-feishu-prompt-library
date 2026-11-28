@@ -3,20 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>我的词库 · 智能导入交互流程</title>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <title>我的词库 · 四步交互</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       --paper: #f7f4ed;
-      --paper-2: #efebe1;
       --ink: #202720;
       --muted: #6d756c;
       --soft: #969b93;
-      --rule: rgba(32,39,32,0.12);
       --accent: #226b57;
       --accent-tint: rgba(34,107,87,0.08);
-      --link: #466e60;
       --sans: 'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
       --serif: 'Instrument Serif', 'Songti SC', 'Noto Serif SC', serif;
       --mono: 'Geist Mono', 'SFMono-Regular', Consolas, monospace;
@@ -31,7 +28,7 @@
       background: var(--paper);
       font-family: var(--sans);
     }
-    .frame { width: 100%; max-width: 1120px; }
+    .frame { width: 100%; max-width: 1080px; }
     .eyebrow {
       margin-bottom: 8px;
       color: var(--muted);
@@ -40,46 +37,15 @@
       text-transform: uppercase;
     }
     h1 {
+      max-width: 760px;
       margin-bottom: 24px;
       color: var(--ink);
       font: 400 clamp(32px, 4vw, 48px)/1.08 var(--serif);
       letter-spacing: -.03em;
     }
     .diagram-container { width: 100%; max-width: 100%; overflow-x: auto; }
-    svg { display: block; width: 100%; min-width: 728px; }
-    .step-number, .step-label, .lane-label-en, .role-text, .chip-text, .legend-label {
-      font-family: var(--mono);
-      text-anchor: middle;
-    }
-    .step-number { fill: var(--ink); font-size: 7px; font-weight: 600; }
-    .step-label {
-      fill: var(--muted);
-      font: 500 12px var(--sans);
-      text-anchor: middle;
-    }
-    .lane-label-cn { fill: var(--ink); font: 600 12px var(--sans); text-anchor: middle; }
-    .lane-label-en {
-      fill: var(--muted);
-      font-size: 7px;
-      font-weight: 500;
-      letter-spacing: .12em;
-    }
-    .role-text { fill: var(--ink); font-size: 6px; font-weight: 600; }
-    .node-title { fill: var(--ink); font: 600 12px var(--sans); text-anchor: middle; }
-    .node-sub { fill: var(--muted); font: 400 6.5px var(--mono); text-anchor: middle; }
-    .chip-text { fill: #fff; font-size: 5px; font-weight: 700; }
-    .focal-text { fill: var(--accent); }
-    .arrow-label-cn { fill: var(--accent); font: 600 12px var(--sans); text-anchor: middle; }
-    .legend-label {
-      fill: var(--muted);
-      font-size: 7px;
-      font-weight: 500;
-      letter-spacing: .12em;
-      text-anchor: end;
-    }
-    .legend-text { fill: var(--muted); font: 400 8px var(--sans); }
-    .legend-text-cn { fill: var(--muted); font: 500 12px var(--sans); }
-    @media (max-width: 760px) {
+    svg { display: block; width: 100%; min-width: 960px; }
+    @media (max-width: 1024px) {
       body { padding: 24px 0; }
       .frame { padding: 0 24px; }
       .diagram-container { padding-right: 24px; }
@@ -93,181 +59,81 @@
 <body>
   <main class="frame">
     <p class="eyebrow">我的词库 · smart import</p>
-    <h1>把零散内容，变成下一次还能直接用的提示词。</h1>
-
+    <h1>你只管粘贴内容，整理和同步交给我的词库。</h1>
     <div class="diagram-container">
-      <svg viewBox="0 0 728 436" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="smart-import-title smart-import-desc">
-        <title id="smart-import-title">我的词库智能导入交互流程</title>
-        <desc id="smart-import-desc">用户粘贴任意数据源，我的词库自动打开并把内容交给模型整理；用户检查生成的可编辑提示词草稿后确认保存，最终写入本地词库并异步同步到飞书 Base。</desc>
-        <defs>
-          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
-            <circle cx="11" cy="11" r="0.8" fill="rgba(32,39,32,0.10)"/>
-          </pattern>
-          <marker id="arr-muted" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-            <path d="M0 0 L6 3 L0 6 Z" fill="#6d756c"/>
-          </marker>
-          <marker id="arr-accent" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-            <path d="M0 0 L6 3 L0 6 Z" fill="#226b57"/>
-          </marker>
-          <marker id="arr-link" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-            <path d="M0 0 L6 3 L0 6 Z" fill="#466e60"/>
-          </marker>
-        </defs>
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="smart-import-title smart-import-desc">
+        <title id="smart-import-title">我的词库四步交互流程</title>
+        <desc id="smart-import-desc">粘贴文字、网页、图片或视频后，我的词库自动生成结构化提示词草稿；用户确认后才保存，并在后台同步到飞书。</desc>
+        <rect width="100%" height="100%" fill="#f7f4ed"/>
 
-        <rect width="728" height="436" fill="#f7f4ed"/>
-        <rect width="728" height="436" fill="url(#dots)"/>
-        <rect x="0" y="36" width="728" height="80" fill="rgba(32,39,32,0.018)"/>
-        <rect x="0" y="196" width="728" height="80" fill="rgba(32,39,32,0.018)"/>
-
-        <line x1="0" y1="36" x2="728" y2="36" stroke="rgba(32,39,32,0.12)" stroke-width="0.8"/>
-        <line x1="0" y1="116" x2="728" y2="116" stroke="rgba(32,39,32,0.12)" stroke-width="0.8"/>
-        <line x1="0" y1="196" x2="728" y2="196" stroke="rgba(32,39,32,0.12)" stroke-width="0.8"/>
-        <line x1="0" y1="276" x2="728" y2="276" stroke="rgba(32,39,32,0.12)" stroke-width="0.8"/>
-        <line x1="0" y1="356" x2="728" y2="356" stroke="rgba(32,39,32,0.12)" stroke-width="0.8"/>
-        <line x1="140" y1="36" x2="140" y2="356" stroke="rgba(32,39,32,0.12)" stroke-width="0.8"/>
-
-        <g aria-label="交互步骤">
-          <rect x="180" y="6" width="32" height="16" rx="8" fill="rgba(32,39,32,0.12)"/>
-          <text x="196" y="14" class="step-number">01</text>
-          <text x="196" y="29" class="step-label">输入</text>
-          <rect x="292" y="6" width="32" height="16" rx="8" fill="rgba(32,39,32,0.12)"/>
-          <text x="308" y="14" class="step-number">02</text>
-          <text x="308" y="29" class="step-label">打开</text>
-          <rect x="404" y="6" width="32" height="16" rx="8" fill="rgba(34,107,87,0.20)"/>
-          <text x="420" y="14" class="step-number focal-text">03</text>
-          <text x="420" y="29" class="step-label focal-text">整理</text>
-          <rect x="516" y="6" width="32" height="16" rx="8" fill="rgba(32,39,32,0.12)"/>
-          <text x="532" y="14" class="step-number">04</text>
-          <text x="532" y="29" class="step-label">确认</text>
-          <rect x="628" y="6" width="32" height="16" rx="8" fill="rgba(32,39,32,0.12)"/>
-          <text x="644" y="14" class="step-number">05</text>
-          <text x="644" y="29" class="step-label">保存</text>
+        <g aria-hidden="true">
+          <rect x="80" y="240" width="200" height="48" fill="rgba(32,39,32,0.05)" data-role="rail" data-step="capture" data-index="1"/>
+          <rect x="280" y="240" width="200" height="48" fill="rgba(32,39,32,0.09)" data-role="rail" data-step="compose" data-index="2"/>
+          <rect x="480" y="240" width="200" height="48" fill="rgba(34,107,87,0.08)" stroke="#226b57" stroke-width="1" data-role="rail" data-step="confirm" data-index="3" data-focal="true"/>
+          <rect x="680" y="240" width="200" height="48" fill="rgba(32,39,32,0.05)" data-role="rail" data-step="save" data-index="4"/>
         </g>
 
-        <g aria-label="参与角色">
-          <text x="70" y="72" class="lane-label-cn">你</text>
-          <text x="70" y="86" class="lane-label-en">USER</text>
-          <text x="70" y="152" class="lane-label-cn">我的词库</text>
-          <text x="70" y="166" class="lane-label-en">LIBRARY</text>
-          <text x="70" y="232" class="lane-label-cn">DSH 模型</text>
-          <text x="70" y="246" class="lane-label-en">MODEL</text>
-          <text x="70" y="312" class="lane-label-cn">存储</text>
-          <text x="70" y="326" class="lane-label-en">STORAGE</text>
+        <g font-family="'Geist Mono', monospace" font-size="8" font-weight="600" letter-spacing="0.14em" text-anchor="middle">
+          <text x="180" y="164" fill="#6d756c" data-role="number" data-step="capture">01</text>
+          <text x="380" y="164" fill="#6d756c" data-role="number" data-step="compose">02</text>
+          <text x="580" y="164" fill="#226b57" data-role="number" data-step="confirm">03</text>
+          <text x="780" y="164" fill="#6d756c" data-role="number" data-step="save">04</text>
         </g>
 
-        <g aria-label="数据流连接">
-          <path d="M246 76 H300 Q308 76 308 84 V116" fill="none" stroke="#6d756c" marker-end="url(#arr-muted)"/>
-          <path d="M358 156 H412 Q420 156 420 164 V196" fill="none" stroke="#6d756c" marker-end="url(#arr-muted)"/>
-          <path d="M470 236 H524 Q532 236 532 228 V108" fill="none" stroke="#226b57" stroke-width="1.2" marker-end="url(#arr-accent)"/>
-          <path d="M582 76 H636 Q644 76 644 84 V116" fill="none" stroke="#6d756c" marker-end="url(#arr-muted)"/>
-          <path d="M644 188 V276" fill="none" stroke="#466e60" marker-end="url(#arr-link)"/>
-          <rect x="540" y="178" width="68" height="18" rx="2" fill="#f7f4ed"/>
-          <text x="574" y="191" class="arrow-label-cn">可编辑草稿</text>
+        <g aria-hidden="true" stroke-width="1">
+          <line x1="180" y1="184" x2="180" y2="220" stroke="#969b93" />
+          <line x1="380" y1="184" x2="380" y2="220" stroke="#969b93" />
+          <line x1="580" y1="184" x2="580" y2="220" stroke="#226b57" />
+          <line x1="780" y1="184" x2="780" y2="220" stroke="#969b93" />
+
+          <circle cx="180" cy="264" r="36" fill="#f7f4ed" stroke="#202720" data-role="medallion" data-step="capture"/>
+          <circle cx="380" cy="264" r="36" fill="#f7f4ed" stroke="#202720" data-role="medallion" data-step="compose"/>
+          <circle cx="480" cy="264" r="36" fill="#f7f4ed" stroke="none"/>
+          <circle cx="580" cy="264" r="36" fill="rgba(34,107,87,0.08)" stroke="#226b57" data-role="medallion" data-step="confirm" data-focal="true"/>
+          <circle cx="780" cy="264" r="36" fill="#f7f4ed" stroke="#202720" data-role="medallion" data-step="save"/>
         </g>
 
-        <g aria-label="用户粘贴数据源">
-          <rect x="146" y="44" width="100" height="64" rx="6" fill="#f7f4ed" stroke="rgba(32,39,32,0.25)"/>
-          <rect x="150" y="48" width="18" height="10" rx="3" fill="rgba(32,39,32,0.12)"/>
-          <text x="159" y="54" class="role-text">YOU</text>
-          <text x="196" y="67" class="node-title">粘贴数据源</text>
-          <text x="196" y="81" class="node-sub">text · link · media</text>
-          <text x="196" y="93" class="node-sub">video · image</text>
-          <rect x="226" y="98" width="16" height="8" rx="3" fill="#5e7a9b"/>
-          <text x="234" y="104" class="chip-text">DB</text>
+        <g aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+          <g transform="translate(168 252)" stroke="#202720">
+            <path d="M14 3v4a1 1 0 0 0 1 1h4"/>
+            <path d="M17 21h-10a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2"/>
+          </g>
+          <g transform="translate(368 252)" stroke="#202720">
+            <path d="M6 6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2l0-4"/>
+            <path d="M12 2v2M9 12v9M15 12v9M5 16l4-2M15 14l4 2M9 18h6"/>
+            <path d="M10 8h.01M14 8h.01"/>
+          </g>
+          <g transform="translate(568 252)" stroke="#226b57">
+            <path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0"/>
+            <path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/>
+          </g>
+          <g transform="translate(768 252)" stroke="#202720">
+            <path d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4"/>
+            <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>
+          </g>
         </g>
 
-        <g aria-label="我的词库自动打开整理面板">
-          <rect x="258" y="124" width="100" height="64" rx="6" fill="#f7f4ed" stroke="rgba(32,39,32,0.25)"/>
-          <rect x="262" y="128" width="18" height="10" rx="3" fill="rgba(32,39,32,0.12)"/>
-          <text x="271" y="134" class="role-text">LIB</text>
-          <text x="308" y="147" class="node-title">打开整理面板</text>
-          <text x="308" y="161" class="node-sub">prefill · auto open</text>
-          <text x="308" y="173" class="node-sub">pending draft</text>
-          <rect x="262" y="178" width="16" height="8" rx="3" fill="#5e7a9b"/>
-          <text x="270" y="184" class="chip-text">DB</text>
-          <rect x="338" y="178" width="16" height="8" rx="3" fill="#5e7a9b"/>
-          <text x="346" y="184" class="chip-text">DB</text>
+        <g font-family="'Geist', 'PingFang SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">
+          <text x="180" y="356" fill="#202720" font-size="16" font-weight="600">粘贴内容</text>
+          <text x="180" y="386" fill="#6d756c" font-size="12">文字 · 网页 · 媒体</text>
+          <text x="180" y="406" fill="#6d756c" font-size="12">一个入口全部接收</text>
+
+          <text x="380" y="356" fill="#202720" font-size="16" font-weight="600">自动整理</text>
+          <text x="380" y="386" fill="#6d756c" font-size="12">识别内容意图</text>
+          <text x="380" y="406" fill="#6d756c" font-size="12">生成结构化草稿</text>
+
+          <text x="580" y="356" fill="#226b57" font-size="16" font-weight="600">等你确认</text>
+          <text x="580" y="386" fill="#6d756c" font-size="12">标题 · 分组 · 正文</text>
+          <text x="580" y="406" fill="#6d756c" font-size="12">确认后才保存</text>
+
+          <text x="780" y="356" fill="#202720" font-size="16" font-weight="600">保存同步</text>
+          <text x="780" y="386" fill="#6d756c" font-size="12">本地立即可用</text>
+          <text x="780" y="406" fill="#6d756c" font-size="12">飞书后台同步</text>
         </g>
 
-        <g aria-label="模型生成可编辑提示词草稿">
-          <rect x="370" y="204" width="100" height="64" rx="6" fill="rgba(34,107,87,0.07)" stroke="#226b57" stroke-width="1.2"/>
-          <rect x="374" y="208" width="18" height="10" rx="3" fill="rgba(34,107,87,0.20)"/>
-          <text x="383" y="214" class="role-text focal-text">AI</text>
-          <text x="420" y="227" class="node-title">生成提示词</text>
-          <text x="420" y="241" class="node-sub">title · group · tags</text>
-          <text x="420" y="253" class="node-sub">content draft</text>
-          <rect x="374" y="258" width="16" height="8" rx="3" fill="#5e7a9b"/>
-          <text x="382" y="264" class="chip-text">DB</text>
-          <rect x="450" y="258" width="16" height="8" rx="3" fill="#9c6b50"/>
-          <text x="458" y="264" class="chip-text">FL</text>
-        </g>
-
-        <g aria-label="用户检查并编辑提示词草稿">
-          <rect x="482" y="44" width="100" height="64" rx="6" fill="#f7f4ed" stroke="rgba(32,39,32,0.25)"/>
-          <rect x="486" y="48" width="18" height="10" rx="3" fill="rgba(32,39,32,0.12)"/>
-          <text x="495" y="54" class="role-text">YOU</text>
-          <text x="532" y="67" class="node-title">检查并修改</text>
-          <text x="532" y="81" class="node-sub">edit · approve</text>
-          <text x="532" y="93" class="node-sub">no confirm · no save</text>
-          <rect x="486" y="98" width="16" height="8" rx="3" fill="#9c6b50"/>
-          <text x="494" y="104" class="chip-text">FL</text>
-          <rect x="562" y="98" width="16" height="8" rx="3" fill="#9c6b50"/>
-          <text x="570" y="104" class="chip-text">FL</text>
-        </g>
-
-        <g aria-label="我的词库保存提示词">
-          <rect x="594" y="124" width="100" height="64" rx="6" fill="#f7f4ed" stroke="rgba(32,39,32,0.25)"/>
-          <rect x="598" y="128" width="18" height="10" rx="3" fill="rgba(32,39,32,0.12)"/>
-          <text x="607" y="134" class="role-text">LIB</text>
-          <text x="644" y="147" class="node-title">加入我的词库</text>
-          <text x="644" y="161" class="node-sub">local first</text>
-          <text x="644" y="173" class="node-sub">reusable prompt</text>
-          <rect x="598" y="178" width="16" height="8" rx="3" fill="#9c6b50"/>
-          <text x="606" y="184" class="chip-text">FL</text>
-          <rect x="674" y="178" width="16" height="8" rx="3" fill="#b8915a"/>
-          <text x="682" y="184" class="chip-text">TB</text>
-        </g>
-
-        <g aria-label="飞书后台同步">
-          <rect x="594" y="284" width="100" height="64" rx="6" fill="rgba(32,39,32,0.03)" stroke="rgba(32,39,32,0.30)" stroke-dasharray="4,3"/>
-          <rect x="598" y="288" width="18" height="10" rx="3" fill="rgba(32,39,32,0.12)"/>
-          <text x="607" y="294" class="role-text">DST</text>
-          <text x="644" y="307" class="node-title">飞书 Base</text>
-          <text x="644" y="321" class="node-sub">background sync</text>
-          <text x="644" y="333" class="node-sub">async · non-blocking</text>
-          <rect x="674" y="338" width="16" height="8" rx="3" fill="#b8915a"/>
-          <text x="682" y="344" class="chip-text">TB</text>
-        </g>
-
-        <g aria-label="图例">
-          <text x="164" y="372" class="legend-label">STEPS</text>
-          <rect x="180" y="363" width="24" height="12" rx="6" fill="rgba(32,39,32,0.12)"/>
-          <text x="192" y="371" class="step-number">01</text><text x="212" y="372" class="legend-text">输入</text>
-          <rect x="272" y="363" width="24" height="12" rx="6" fill="rgba(32,39,32,0.12)"/>
-          <text x="284" y="371" class="step-number">02</text><text x="304" y="372" class="legend-text">打开</text>
-          <rect x="360" y="363" width="24" height="12" rx="6" fill="rgba(34,107,87,0.20)"/>
-          <text x="372" y="371" class="step-number focal-text">03</text><text x="392" y="372" class="legend-text">整理</text>
-          <rect x="468" y="363" width="24" height="12" rx="6" fill="rgba(32,39,32,0.12)"/>
-          <text x="480" y="371" class="step-number">04</text><text x="500" y="372" class="legend-text">确认</text>
-          <rect x="568" y="363" width="24" height="12" rx="6" fill="rgba(32,39,32,0.12)"/>
-          <text x="580" y="371" class="step-number">05</text><text x="600" y="372" class="legend-text">保存</text>
-
-          <text x="164" y="394" class="legend-label">DATA</text>
-          <rect x="180" y="385" width="16" height="8" rx="3" fill="#5e7a9b"/>
-          <text x="188" y="391" class="chip-text">DB</text><text x="202" y="394" class="legend-text">原始数据</text>
-          <rect x="284" y="385" width="16" height="8" rx="3" fill="#9c6b50"/>
-          <text x="292" y="391" class="chip-text">FL</text><text x="306" y="394" class="legend-text">提示词草稿</text>
-          <rect x="398" y="385" width="16" height="8" rx="3" fill="#b8915a"/>
-          <text x="406" y="391" class="chip-text">TB</text><text x="420" y="394" class="legend-text">词库记录</text>
-
-          <text x="164" y="417" class="legend-label">FLOW</text>
-          <line x1="180" y1="414" x2="204" y2="414" stroke="#6d756c" marker-end="url(#arr-muted)"/>
-          <text x="212" y="417" class="legend-text">自动流转</text>
-          <line x1="324" y1="414" x2="348" y2="414" stroke="#226b57" stroke-width="1.2" marker-end="url(#arr-accent)"/>
-          <text x="356" y="417" class="legend-text">等待你确认</text>
-          <line x1="472" y1="414" x2="496" y2="414" stroke="#466e60" marker-end="url(#arr-link)"/>
-          <text x="504" y="417" class="legend-text">后台同步</text>
-        </g>
+        <text x="480" y="500" fill="#969b93" font-family="'Geist', 'PingFang SC', sans-serif" font-size="12" text-anchor="middle">
+          你不是在收藏内容，而是在沉淀下一次可以直接使用的提示词。
+        </text>
       </svg>
     </div>
   </main>
