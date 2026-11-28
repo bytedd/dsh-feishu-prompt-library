@@ -1,0 +1,47 @@
+# My Library DSH Plugin
+
+## Purpose
+
+`dsh-plugin-feishu-prompt-library` is a DSH bundle that ships both a Host plugin and a Web Client plugin.
+
+It contributes:
+
+- A My Library entry in the DSH sidebar.
+- A full prompt-library page.
+- Local prompt storage, folders, tags, editing, and deletion.
+- Optional two-way Feishu Base sync through the local `lark-cli`.
+
+## DSH declarations
+
+| Declaration | Location | Purpose |
+|---|---|---|
+| DSH Bundle | `package.json` → `dsh.bundle` | Makes the package a composable DSH profile bundle |
+| Manifest version | `package.json` → `dsh.manifestVersion` | Declares DSH manifest format version 1 |
+| Host entry | `main` / `exports["."]` | Loads `lib/index.js` |
+| Web Client entry | `exports["./client"]` + `dsh.client` | Loads `lib/client.js` in the DSH Web client |
+| Bundle patch | `cordis.patch.yml` | Registers the `feishu-prompt-library` Host row |
+| Platforms | `dsh.bundle.platforms` | macOS, Linux, and Windows |
+| Market metadata | `locale/zh.json`, `locale/en.json` | Provides marketplace title, summary, and detail files |
+
+## Host plugin
+
+The Host exports:
+
+```js
+export const name = 'feishu-prompt-library'
+export const inject = ['webServer']
+export function apply(ctx, config)
+```
+
+It owns the local store, serves the same-origin JSON API, detects `lark-cli`, manages Feishu Base records, and migrates legacy local data.
+
+## Web Client plugin
+
+The Client registers the sidebar entry and main page through DSH slots. It provides search, folder navigation, prompt cards, editing, copying, confirmed deletion, quick capture, sync settings, and responsive desktop UI.
+
+## Compatibility
+
+- DSH `>= 0.2.2-rc.1`
+- Node.js `^22.19.0 || >=24.0.0`
+- macOS, Windows, and Linux
+- Optional `@larksuite/cli`

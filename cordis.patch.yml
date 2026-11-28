@@ -1,0 +1,5 @@
+# Bundle patch layer: this row loads the package main entry as the host half;
+# the dsh.client declaration makes the web app load its ./client bundle.
+- insert:
+    - id: feishu-prompt-library
+      name: dsh-plugin-feishu-prompt-library

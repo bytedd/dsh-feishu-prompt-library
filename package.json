@@ -1,0 +1,74 @@
+{
+  "name": "dsh-plugin-feishu-prompt-library",
+  "version": "1.0.0",
+  "private": false,
+  "description": "我的词库：本地优先、跨平台的 DSH 提示词库，自动同步到飞书多维表格",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://github.com/bytedd/dsh-plugin-feishu-prompt-library#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bytedd/dsh-plugin-feishu-prompt-library.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bytedd/dsh-plugin-feishu-prompt-library/issues"
+  },
+  "icon": "icon.svg",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "import": "./lib/index.js",
+      "default": "./lib/index.js"
+    },
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "lib/*.js",
+    "locale/*.json",
+    "market/*.json",
+    "docs/**/*.md",
+    "docs/images/*.png",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.2.2-rc.1"
+  },
+  "os": ["darwin", "linux", "win32"],
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "platforms": ["darwin", "linux", "win32"],
+      "listedByDefault": true
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    }
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "feishu",
+    "lark",
+    "prompt-library",
+    "prompts",
+    "bitable",
+    "sync"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "check": "node --check lib/index.js && node --check lib/client.js",
+    "test": "node --test test/*.test.js",
+    "prepack": "npm test && npm run check"
+  }
+}
