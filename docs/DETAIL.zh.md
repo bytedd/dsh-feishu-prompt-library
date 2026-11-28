@@ -38,7 +38,7 @@ Host 负责：
 - 读取和原子写入 `~/.dsh/feishu-prompt-library/store.json`。
 - 注册 `/feishu-prompt-library/api` 同源 JSON API。
 - 检测 `lark-cli`、登录状态和飞书 Base 链接。
-- 创建或补齐 Base 字段。
+- 关联已有 Base，或创建并切换到新的 Base。
 - 拉取、创建、更新和删除远程记录。
 - 自动迁移旧版 `~/.dsh/prompt-vault/store.json`。
 
