@@ -85,10 +85,18 @@ esac
     }))
     const firstSyncBody = await firstSync.json()
     assert.equal(firstSyncBody.ok, true)
+    assert.equal(firstSyncBody.created, 1)
 
     const afterCreate = JSON.parse(await readFile(path.join(dataDir, 'store.json'), 'utf8'))
     assert.equal(afterCreate.prompts[0].remoteId, 'rec_test')
     assert.equal(afterCreate.prompts[0].content, content)
+
+    const secondSync = await host.handle(new Request('http://localhost/feishu-prompt-library/api/sync', {
+      method: 'POST',
+    }))
+    const secondSyncBody = await secondSync.json()
+    assert.equal(secondSyncBody.ok, true)
+    assert.equal(secondSyncBody.created, 1, 'an empty remote table should be repopulated from local data')
 
     await host.handle(new Request('http://localhost/feishu-prompt-library/api/prompt/delete', {
       method: 'POST',
