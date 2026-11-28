@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "title": {
+    "zh": "我的插件索引",
+    "en": "My plugin index"
+  },
+  "plugins": [
+    {
+      "name": "dsh-plugin-feishu-prompt-library",
+      "metadata": {
+        "keywords": [
+          "prompt",
+          "lark",
+          "base"
+        ],
+        "labels": []
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1795900000,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.1"
+          }
+        }
+      ]
+    }
+  ]
+}
