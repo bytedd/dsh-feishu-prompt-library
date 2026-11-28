@@ -1,4 +1,4 @@
-# My Library DSH Plugin
+# Feishu Cloud Library DSH Plugin
 
 ## Purpose
 
@@ -6,7 +6,7 @@
 
 It contributes:
 
-- A My Library entry in the DSH sidebar.
+- A Feishu Cloud Library entry in the DSH sidebar.
 - A full prompt-library page.
 - Local prompt storage, folders, tags, editing, and deletion.
 - Optional two-way Feishu Base sync through the local `lark-cli`.

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "My Library",
+    "title": "Feishu Cloud Library",
     "description": "A cross-platform DSH prompt library with local-first editing and Feishu Base sync.",
     "detail": "docs/DETAIL.en.md"
   }

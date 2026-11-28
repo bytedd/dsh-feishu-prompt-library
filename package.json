@@ -2,7 +2,7 @@
   "name": "dsh-plugin-feishu-prompt-library",
   "version": "1.0.0",
   "private": false,
-  "description": "我的词库：本地优先、跨平台的 DSH 提示词库，自动同步到飞书多维表格",
+  "description": "飞书云词库：本地优先、跨平台的 DSH 提示词库，自动同步到飞书多维表格",
   "type": "module",
   "license": "MIT",
   "homepage": "https://github.com/bytedd/dsh-plugin-feishu-prompt-library#readme",

@@ -39,8 +39,8 @@ await page.evaluate(() => {
   document.querySelectorAll('[role="presentation"]').forEach((element) => element.remove())
 })
 
-const libraryButton = page.getByRole('button', { name: /我的词库/ }).first()
-assert.equal(await libraryButton.count(), 1, 'My Library sidebar entry is missing')
+const libraryButton = page.getByRole('button', { name: /飞书云词库/ }).first()
+assert.equal(await libraryButton.count(), 1, 'Feishu Cloud Library sidebar entry is missing')
 
 const openedAt = Date.now()
 await libraryButton.click()

@@ -112,7 +112,7 @@ test('App renders the production library view with prompts and controls', () => 
   const rendered = textOf(loadWithRenderer())
 
   assert.match(rendered, /全部提示词/)
-  assert.match(rendered, /我的词库/)
+  assert.match(rendered, /飞书云词库/)
   assert.match(rendered, /财报速读/)
   assert.match(rendered, /总提示词/)
   assert.match(rendered, /快速收藏一段提示词/)
