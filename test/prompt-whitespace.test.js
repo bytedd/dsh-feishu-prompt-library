@@ -46,3 +46,13 @@ test('new and edited prompt payloads preserve newlines, blank lines, and tabs', 
 
   assert.equal(payload.content, content)
 })
+
+test('prompt payload keeps tag parsing consistent for arrays and delimited text', () => {
+  const client = loadClientModule()
+
+  const fromArray = client.buildPromptPayload({ content: 'body', tags: ['a', 'b'] })
+  const fromText = client.buildPromptPayload({ content: 'body', tags: 'a， b, , c' })
+
+  assert.deepEqual(Array.from(fromArray.tags), ['a', 'b'])
+  assert.deepEqual(Array.from(fromText.tags), ['a', 'b', 'c'])
+})
