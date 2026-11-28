@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "我的词库",
+    "title": "飞书云词库",
     "description": "DSH 的跨平台提示词库插件：本地收藏、编辑和管理提示词，并自动同步到飞书多维表格。",
     "detail": "docs/DETAIL.zh.md"
   }
