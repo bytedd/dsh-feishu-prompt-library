@@ -114,7 +114,13 @@
 
 ## 安装
 
-### 从 npm 安装
+### 从 npm 安装（推荐）
+
+`dsh-plugin-feishu-prompt-library` 已发布到 [npm](https://www.npmjs.com/package/dsh-plugin-feishu-prompt-library)。安装前请确认 DSH 和 Node.js 满足下方[环境要求](#环境要求)。飞书同步需要额外安装 `lark-cli`，但本地词库功能不依赖它。
+
+#### 1. 安装插件
+
+以下命令会从 npm 安装最新版本。如果需要锁定版本，可以在包名后添加 `@1.0.2`。
 
 macOS：
 
@@ -135,6 +141,36 @@ Windows PowerShell：
 ```powershell
 dsh plugin --profile desktop add dsh-plugin-feishu-prompt-library
 ```
+
+如果系统提示找不到 `dsh`，macOS 请使用上面的完整路径；Linux 和 Windows 请确认 DSH CLI 已加入 `PATH`。
+
+#### 2. 重启 DSH
+
+安装完成后，请**完全退出并重新打开 DSH**。只在页面内刷新不会重新加载新安装的插件。
+
+#### 3. 验证安装
+
+重启后，DSH 左侧栏应出现「飞书云词库」入口。点击后能看到「全部提示词」、本地目录和提示词列表，即表示插件加载成功。
+
+首次使用时，可以完全不配置飞书，直接创建和整理本地提示词。需要跨设备同步时，再按照下方「配置飞书」安装并登录 `lark-cli`。
+
+#### 更新插件
+
+项目发布新版本后，执行：
+
+```bash
+dsh plugin --profile desktop add dsh-plugin-feishu-prompt-library@latest
+```
+
+然后完全退出并重新打开 DSH。
+
+#### 卸载插件
+
+```bash
+dsh plugin --profile desktop remove dsh-plugin-feishu-prompt-library
+```
+
+卸载插件不会删除 `~/.dsh/feishu-prompt-library/` 中的本地词库和备份。
 
 ### 从本地源码安装
 
