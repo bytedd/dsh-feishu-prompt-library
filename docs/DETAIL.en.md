@@ -10,6 +10,8 @@ It contributes:
 - A full prompt-library page.
 - Local prompt storage, folders, tags, editing, and deletion.
 - Optional two-way Feishu Base sync through the local `lark-cli`.
+- Exact prompt import through `/save-prompt`.
+- Source analysis and draft generation through `/organize-prompt`.
 
 ## DSH declarations
 
@@ -33,11 +35,13 @@ export const inject = ['webServer']
 export function apply(ctx, config)
 ```
 
-It owns the local store, serves the same-origin JSON API, detects `lark-cli`, manages Feishu Base records, and migrates legacy local data.
+It owns the local store, serves the same-origin JSON API, detects `lark-cli`, manages Feishu Base records, migrates legacy local data, registers import commands, resolves public sources, and produces reviewed prompt drafts.
 
 ## Web Client plugin
 
-The Client registers the sidebar entry and main page through DSH slots. It provides search, folder navigation, prompt cards, editing, copying, confirmed deletion, quick capture, sync settings, and responsive desktop UI.
+The Client registers the sidebar entry and main page through DSH slots. It provides search, folder navigation, prompt cards, editing, copying, confirmed deletion, quick capture, import review, sync settings, and responsive desktop UI.
+
+Automatic Feishu sync runs only while the user is viewing the Feishu Cloud Library panel. Leaving the panel clears the activity lease and cancels any delayed automatic sync.
 
 ## Compatibility
 

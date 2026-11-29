@@ -116,4 +116,5 @@ test('App renders the production library view with prompts and controls', () => 
   assert.match(rendered, /财报速读/)
   assert.match(rendered, /总提示词/)
   assert.match(rendered, /快速收藏一段提示词/)
+  assert.match(rendered, /智能整理/)
 })
