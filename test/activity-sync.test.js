@@ -79,19 +79,19 @@ esac
       body: JSON.stringify({ prompt: { title, content: title } }),
     }))
 
-    host.setClientActivity(false)
+    host.setClientActivity('test-client', false)
     assert.equal((await postPrompt('离开插件时的编辑')).status, 200)
-    host.setClientActivity(true)
+    host.setClientActivity('test-client', true)
     await sleep(2500)
     await assert.rejects(access(logPath), { code: 'ENOENT' })
 
-    host.setClientActivity(true)
+    host.setClientActivity('test-client', true)
     assert.equal((await postPrompt('即将离开插件时的编辑')).status, 200)
-    host.setClientActivity(false)
+    host.setClientActivity('test-client', false)
     await sleep(2500)
     await assert.rejects(access(logPath), { code: 'ENOENT' })
 
-    host.setClientActivity(true)
+    host.setClientActivity('test-client', true)
     assert.equal((await postPrompt('停留在插件时的编辑')).status, 200)
     const log = await waitForLog(logPath, /\+record-list/)
     assert.match(log, /\+record-list/)
