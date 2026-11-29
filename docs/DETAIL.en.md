@@ -43,6 +43,8 @@ The Client registers the sidebar entry and main page through DSH slots. It provi
 
 Automatic Feishu sync runs only while the user is viewing the Feishu Cloud Library panel. Leaving the panel clears the activity lease and cancels any delayed automatic sync.
 
+If the linked Feishu Base has been deleted, the Host creates a replacement Base, switches the saved remote target, and restores the local library into it.
+
 ## Compatibility
 
 - DSH `>= 0.2.2-rc.1`
