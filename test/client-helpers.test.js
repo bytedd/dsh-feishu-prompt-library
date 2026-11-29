@@ -76,3 +76,33 @@ test('sync on entry respects the auto-sync preference', () => {
   assert.equal(client.shouldRunActivitySync(true, { autoSync: false }), false)
   assert.equal(client.shouldRunActivitySync(false, { autoSync: true }), false)
 })
+
+test('dialog focus trap wraps Tab and Shift+Tab inside the dialog', () => {
+  const client = loadClientModule()
+  const first = { focus() { this.focused = true } }
+  const last = { focus() { this.focused = true } }
+  const container = {
+    querySelectorAll() {
+      return [first, last]
+    },
+  }
+  let prevented = 0
+
+  client.trapDialogKey({
+    key: 'Tab',
+    shiftKey: false,
+    preventDefault() { prevented += 1 },
+  }, container, last)
+  assert.equal(prevented, 1)
+  assert.equal(first.focused, true)
+
+  first.focused = false
+  last.focused = false
+  client.trapDialogKey({
+    key: 'Tab',
+    shiftKey: true,
+    preventDefault() { prevented += 1 },
+  }, container, first)
+  assert.equal(prevented, 2)
+  assert.equal(last.focused, true)
+})
