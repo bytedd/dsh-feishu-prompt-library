@@ -49,6 +49,27 @@ const pluginOpenMs = Date.now() - openedAt
 
 assert.equal(await page.locator('.pv-pro select').count(), 0, 'Native select controls must not be used')
 assert.ok(pluginOpenMs < 1000, `plugin opening took ${pluginOpenMs}ms`)
+assert.ok(await page.locator('svg[data-icon="library-book"]').count() >= 2, 'library book icon is missing')
+assert.equal(await page.getByRole('button', { name: '刷新' }).count(), 0, 'duplicate refresh control is visible')
+
+const searchInput = page.locator('.pv-pro-search input')
+await searchInput.click()
+const focusVisuals = await page.evaluate(() => {
+  const input = document.querySelector('.pv-pro-search input')
+  const shell = document.querySelector('.pv-pro-search')
+  const inputStyle = getComputedStyle(input)
+  const shellStyle = getComputedStyle(shell)
+  return {
+    inputOutline: inputStyle.outlineStyle,
+    inputShadow: inputStyle.boxShadow,
+    shellRadius: shellStyle.borderRadius,
+    shellShadow: shellStyle.boxShadow,
+  }
+})
+assert.equal(focusVisuals.inputOutline, 'none')
+assert.equal(focusVisuals.inputShadow, 'none')
+assert.equal(focusVisuals.shellRadius, '12px')
+assert.notEqual(focusVisuals.shellShadow, 'none')
 
 const initialTotal = Number(await page.locator('.pv-pro-total-number').textContent())
 const suffix = Date.now().toString().slice(-7)
@@ -121,7 +142,6 @@ await renameInput.fill(renamedCategoryName)
 await renameInput.press('Enter')
 await page.locator('.pv-pro-cat-name').filter({ hasText: renamedCategoryName }).waitFor({ state: 'visible' })
 
-const searchInput = page.locator('.pv-pro-search input')
 await searchInput.fill(title)
 assert.equal(await page.locator('.pv-pro-card').count(), 1)
 await searchInput.fill('')
