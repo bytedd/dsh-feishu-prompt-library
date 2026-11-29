@@ -108,6 +108,21 @@ function textOf(node) {
   return textOf(node.props && node.props.children)
 }
 
+function buttonByLabel(node, label) {
+  if (!node || typeof node !== 'object') return null
+  if (node.type === 'button' && node.props && node.props['aria-label'] === label) return node
+  const children = node.props && node.props.children
+  if (Array.isArray(children)) {
+    for (const child of children) {
+      const found = buttonByLabel(child, label)
+      if (found) return found
+    }
+  } else if (children) {
+    return buttonByLabel(children, label)
+  }
+  return null
+}
+
 test('App renders the production library view with prompts and controls', () => {
   const rendered = textOf(loadWithRenderer())
 
@@ -117,4 +132,12 @@ test('App renders the production library view with prompts and controls', () => 
   assert.match(rendered, /总提示词/)
   assert.match(rendered, /快速收藏一段提示词/)
   assert.match(rendered, /智能整理/)
+})
+
+test('topbar exposes one clear sync action without a duplicate refresh icon', () => {
+  const tree = loadWithRenderer()
+  const rendered = textOf(tree)
+
+  assert.equal(buttonByLabel(tree, '刷新'), null)
+  assert.match(rendered, /立即同步/)
 })

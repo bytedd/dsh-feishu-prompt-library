@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-feishu-prompt-library",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": false,
   "description": "飞书云词库：本地优先、跨平台的 DSH 提示词库，自动同步到飞书多维表格",
   "type": "module",
