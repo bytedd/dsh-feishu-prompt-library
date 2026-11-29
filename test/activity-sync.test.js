@@ -3,6 +3,7 @@ import { access, chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import { posixCliTest } from './helpers/platform.js'
 
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds))
 
@@ -20,7 +21,7 @@ async function waitForLog(pathname, pattern, timeout = 5000) {
   throw new Error('timed out waiting for automatic sync')
 }
 
-test('scheduled sync waits for an active plugin lease', async () => {
+test('scheduled sync waits for an active plugin lease', posixCliTest, async () => {
   const home = await mkdtemp(path.join(os.tmpdir(), 'feishu-library-activity-sync-'))
   const dataDir = path.join(home, 'feishu-prompt-library')
   const fakeCli = path.join(home, 'fake-lark-cli')

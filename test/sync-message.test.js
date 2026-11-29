@@ -41,5 +41,9 @@ test('sync messages identify an automatically recreated remote document', () => 
     client.syncSuccessMessage({ ok: true, recreated: true, created: 7 }),
     '远程飞书文档已删除，已新建并恢复 7 条提示词',
   )
+  assert.equal(
+    client.syncSuccessMessage({ ok: true, deleted: 2 }),
+    '同步完成，已移除 2 条远端已删除提示词',
+  )
   assert.equal(client.syncSuccessMessage({ ok: true, created: 0 }), '同步完成')
 })

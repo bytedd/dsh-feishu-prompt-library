@@ -3,8 +3,9 @@ import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import { posixCliTest } from './helpers/platform.js'
 
-test('a missing record from a non-empty remote table deletes the synced local prompt', async () => {
+test('a missing record from a non-empty remote table deletes the synced local prompt', posixCliTest, async () => {
   const home = await mkdtemp(path.join(os.tmpdir(), 'feishu-library-remote-delete-'))
   const dataDir = path.join(home, 'feishu-prompt-library')
   const fakeCli = path.join(home, 'fake-lark-cli')
