@@ -3,8 +3,9 @@ import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import { posixCliTest } from './helpers/platform.js'
 
-test('sync creates and deletes Feishu records through lark-cli while preserving content', async () => {
+test('sync creates and deletes Feishu records through lark-cli while preserving content', posixCliTest, async () => {
   const home = await mkdtemp(path.join(os.tmpdir(), 'feishu-library-sync-'))
   const dataDir = path.join(home, 'feishu-prompt-library')
   const fakeCli = path.join(home, 'fake-lark-cli')

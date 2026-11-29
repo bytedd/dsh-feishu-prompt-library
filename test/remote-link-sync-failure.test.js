@@ -3,8 +3,9 @@ import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import { posixCliTest } from './helpers/platform.js'
 
-test('linking reports a failed initial sync without pretending success', async () => {
+test('linking reports a failed initial sync without pretending success', posixCliTest, async () => {
   const home = await mkdtemp(path.join(os.tmpdir(), 'feishu-library-link-sync-'))
   const dataDir = path.join(home, 'feishu-prompt-library')
   const fakeCli = path.join(home, 'fake-lark-cli')

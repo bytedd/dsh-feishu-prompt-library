@@ -3,8 +3,9 @@ import { mkdtemp, rm, writeFile, chmod } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import { posixCliTest } from './helpers/platform.js'
 
-test('state API returns local data without waiting for Feishu CLI verification', async () => {
+test('state API returns local data without waiting for Feishu CLI verification', posixCliTest, async () => {
   const home = await mkdtemp(path.join(os.tmpdir(), 'feishu-library-state-'))
   const fakeCli = path.join(home, 'slow-lark-cli')
   const previousHome = process.env.DSH_HOME

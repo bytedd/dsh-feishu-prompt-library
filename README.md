@@ -108,6 +108,7 @@
 - **快速收藏**：打开后直接聚焦正文；空白内容点击其他区域会自动收起。
 - **本地优先**：本地 `store.json` 是主要工作副本，离线也能完整使用。
 - **飞书同步**：支持已有 Base 或新建并切换同步表，检测与同步不阻塞页面。
+- **可靠存储**：写入前创建按时间命名的本地备份，最多保留 3 份；主文件损坏时自动尝试恢复最新有效备份。
 - **跨平台**：支持 macOS、Windows、Linux，以及深浅色和窄窗口布局。
 
 ## 安装
@@ -197,16 +198,25 @@ $env:FEISHU_PROMPT_LIBRARY_CLI = "C:\path\to\lark-cli.exe"
 ~/.dsh/feishu-prompt-library/store.json
 ```
 
+备份目录：
+
+```text
+~/.dsh/feishu-prompt-library/backups/store.<时间>.json
+```
+
 同步规则：
 
 - 本地 `store.json` 是主要工作副本。
+- 每次写入前保存上一版本，备份按时间排序，最多保留 3 份。
+- `store.json` 无法解析时，会先隔离损坏文件，再从最新有效备份恢复。
 - 使用「提示词ID」对齐本地与远程记录。
 - 更新时间较新的版本获胜。
 - 新建、编辑和删除后，如果仍停留在插件页面，就按偏好自动同步。
-- 只有停留在「飞书云词库」页面时才执行自动同步；离开页面后，延迟中的自动同步也会停止。
+- 只有插件页面可见且窗口处于焦点、同时开启自动同步时，才执行自动同步；离开或失焦后，延迟中的自动同步也会停止。
 - 如果远程记录被全部删除，下次打开插件会自动把当前本地词库重新同步到远程。
 - 如果远程表还有其他记录，而某条已同步记录被单独删除，该删除会同步回本地，不会重新创建。
 - 如果整个远程飞书 Base 已被删除，下次打开插件会自动新建 Base、切换同步目标，并把本地词库全量写入新 Base。
+- 创建和更新会按 200 条一批执行，超过 200 条也不会静默遗漏。
 - pending 导入草稿只保存在内存中，用户确认前不落盘，也不触发飞书同步。
 
 ## 快捷键
@@ -226,6 +236,7 @@ $env:FEISHU_PROMPT_LIBRARY_CLI = "C:\path\to\lark-cli.exe"
 - Linux 支持 `~/.local/bin`、`~/.larksuite/bin` 和 `PATH`。
 - 鼠标、键盘和触摸均可使用。
 - 支持系统深色模式和 `prefers-reduced-motion`。
+- CI 会在 Ubuntu、macOS 和 Windows 上执行单元测试、语法检查、打包检查与依赖审计。
 
 ## DSH 插件声明
 
@@ -254,6 +265,14 @@ npm run check
 npm pack --dry-run
 ```
 
+真实 DSH 浏览器测试需要本地 DSH 实例：
+
+```bash
+PLAYWRIGHT_MODULE=/path/to/playwright/package.json \
+DSH_WEB_URL=http://127.0.0.1:3100/?token=... \
+node test/e2e-live.mjs
+```
+
 目录结构：
 
 ```text
@@ -261,6 +280,7 @@ dsh-plugin-feishu-prompt-library/
 ├── lib/index.js              # Host：本地存储、CLI、飞书 Base API
 ├── lib/client.js             # Web：React 页面与交互
 ├── lib/import-*.js           # 智能导入：草稿、数据源与模型整理
+├── scripts/                  # 跨平台测试与语法扫描
 ├── locale/                   # 中英文元数据
 ├── docs/                     # 插件详情、交互图和设计文档
 ├── test/                     # 回归测试
@@ -286,6 +306,7 @@ npm publish --access public
 - 删除会同时删除本地和对应远程记录，并要求二次确认。
 - 视频字幕依赖可选的 `yt-dlp`；未安装时会退化为视频标题和简介，并在确认页提示。
 - 自然语言 skill 自动触发尚未实现，目前请使用 `/save-prompt` 或 `/organize-prompt`。
+- 真实飞书权限、网络状态和模型质量依赖用户本机环境，CI 使用模拟 CLI 覆盖协议行为。
 
 ## License
 
