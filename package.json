@@ -1,8 +1,8 @@
 {
   "name": "dsh-plugin-feishu-prompt-library",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": false,
-  "description": "飞书云词库：本地优先、跨平台的 DSH 提示词库，自动同步到飞书多维表格",
+  "description": "DSH 提示词知识库：从网页、视频和图片链接提取提示词，本地优先管理，并自动同步到飞书/Lark 多维表格",
   "type": "module",
   "license": "MIT",
   "homepage": "https://github.com/bytedd/dsh-plugin-feishu-prompt-library#readme",
@@ -32,9 +32,12 @@
     "market/*.json",
     "docs/**/*.md",
     "docs/images/*.png",
+    "docs/images/*.gif",
     "cordis.patch.yml",
     "icon.svg",
     "README.md",
+    "README.en.md",
+    "screenshots.json",
     "LICENSE"
   ],
   "engines": {
@@ -63,14 +66,21 @@
     }
   },
   "keywords": [
+    "deepseek",
+    "deepseek-harness",
     "dsh",
     "dsh-plugin",
     "feishu",
     "lark",
-    "prompt-library",
-    "prompts",
+    "lark-base",
     "bitable",
-    "sync"
+    "prompt",
+    "prompt-library",
+    "prompt-manager",
+    "prompt-management",
+    "prompts",
+    "sync",
+    "ai-tools"
   ],
   "publishConfig": {
     "access": "public"
