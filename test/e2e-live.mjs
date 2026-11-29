@@ -167,6 +167,17 @@ await page.locator('.pv-pro-cat-name').filter({ hasText: renamedCategoryName }).
 await page.locator('.pv-pro-iconbtn[aria-label="设置"]').click()
 const settingsModal = page.locator('.pv-pro-modal')
 await settingsModal.locator('.pv-pro-dialogtitle').filter({ hasText: /^设置$/ }).waitFor({ state: 'visible' })
+const backupInput = settingsModal.getByPlaceholder('绝对路径，或 ~/backups')
+await backupInput.waitFor({ state: 'visible' })
+assert.ok((await backupInput.inputValue()).length > 0)
+const customBackupDir = `/private/tmp/feishu-library-e2e-backups-${suffix}`
+await backupInput.fill(customBackupDir)
+await settingsModal.getByRole('button', { name: '保存路径' }).click()
+await page.getByText('备份已迁移到新目录', { exact: true }).waitFor({ state: 'visible' })
+assert.equal(await backupInput.inputValue(), customBackupDir)
+await settingsModal.getByRole('button', { name: '恢复默认' }).click()
+await page.getByText('已恢复默认备份目录', { exact: true }).waitFor({ state: 'visible' })
+assert.notEqual(await backupInput.inputValue(), customBackupDir)
 await page.keyboard.press('Escape')
 await settingsModal.waitFor({ state: 'hidden' })
 

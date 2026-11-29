@@ -45,7 +45,7 @@ Automatic Feishu sync runs only while the Feishu Cloud Library panel is visible,
 
 If the linked Feishu Base has been deleted, the Host creates a replacement Base, switches the saved remote target, and restores the local library into it.
 
-The Host keeps three timestamped backup files at most, restores the newest valid backup when `store.json` is corrupt, batches remote writes by 200 records, and propagates individual remote deletions when the remote table still contains other records.
+The Host keeps three timestamped backup files at most, restores the newest valid backup when `store.json` is corrupt, and allows the backup directory to be changed to any writable absolute path. Existing backups are migrated to the new directory.
 
 ## Compatibility
 
