@@ -38,7 +38,7 @@ const state = {
   },
 }
 
-function loadWithRenderer() {
+function loadClientWithRenderer() {
   let client
   let hookIndex = 0
   let renderingRoot = false
@@ -98,7 +98,11 @@ function loadWithRenderer() {
   renderingRoot = true
   const tree = client.App({})
   renderingRoot = false
-  return tree
+  return { client, tree }
+}
+
+function loadWithRenderer() {
+  return loadClientWithRenderer().tree
 }
 
 function textOf(node) {
@@ -123,15 +127,79 @@ function buttonByLabel(node, label) {
   return null
 }
 
+function buttonByText(node, label) {
+  if (!node || typeof node !== 'object') return null
+  if (node.type === 'button' && textOf(node).includes(label)) return node
+  const children = node.props && node.props.children
+  if (Array.isArray(children)) {
+    for (const child of children) {
+      const found = buttonByText(child, label)
+      if (found) return found
+    }
+  } else if (children) {
+    return buttonByText(children, label)
+  }
+  return null
+}
+
+function linkByText(node, label) {
+  if (!node || typeof node !== 'object') return null
+  if (node.type === 'a' && textOf(node).includes(label)) return node
+  const children = node.props && node.props.children
+  if (Array.isArray(children)) {
+    for (const child of children) {
+      const found = linkByText(child, label)
+      if (found) return found
+    }
+  } else if (children) {
+    return linkByText(children, label)
+  }
+  return null
+}
+
+function buttonTexts(node, result = []) {
+  if (!node || typeof node !== 'object') return result
+  if (node.type === 'button') result.push(textOf(node).trim())
+  const children = node.props && node.props.children
+  if (Array.isArray(children)) {
+    for (const child of children) buttonTexts(child, result)
+  } else if (children) {
+    buttonTexts(children, result)
+  }
+  return result
+}
+
+function nodeByClass(node, className) {
+  if (!node || typeof node !== 'object') return null
+  if (node.props && String(node.props.className || '').split(/\s+/).includes(className)) return node
+  const children = node.props && node.props.children
+  if (Array.isArray(children)) {
+    for (const child of children) {
+      const found = nodeByClass(child, className)
+      if (found) return found
+    }
+  } else if (children) {
+    return nodeByClass(children, className)
+  }
+  return null
+}
+
 test('App renders the production library view with prompts and controls', () => {
   const rendered = textOf(loadWithRenderer())
 
   assert.match(rendered, /全部提示词/)
   assert.match(rendered, /飞书云词库/)
   assert.match(rendered, /财报速读/)
-  assert.match(rendered, /总提示词/)
   assert.match(rendered, /快速收藏一段提示词/)
   assert.match(rendered, /智能整理/)
+})
+
+test('all prompts overview does not render an English subtitle', () => {
+  const overview = nodeByClass(loadWithRenderer(), 'pv-pro-overview')
+  const rendered = textOf(overview)
+
+  assert.match(rendered, /全部提示词/)
+  assert.doesNotMatch(rendered, /All saved prompts/i)
 })
 
 test('topbar exposes one clear sync action without a duplicate refresh icon', () => {
@@ -140,4 +208,177 @@ test('topbar exposes one clear sync action without a duplicate refresh icon', ()
 
   assert.equal(buttonByLabel(tree, '刷新'), null)
   assert.match(rendered, /立即同步/)
+})
+
+test('compact topbar actions keep accessible names when their labels collapse', () => {
+  const tree = loadWithRenderer()
+
+  assert.ok(buttonByLabel(tree, '立即同步'))
+  assert.ok(buttonByLabel(tree, '智能整理'))
+  assert.ok(buttonByLabel(tree, '新建提示词'))
+})
+
+test('sync button uses a larger icon', () => {
+  const button = buttonByLabel(loadWithRenderer(), '立即同步')
+  const icon = button.props.children.find((child) => child && child.type === 'svg')
+
+  assert.ok(icon)
+  assert.equal(icon.props.width, 18)
+  assert.equal(icon.props.height, 18)
+})
+
+test('settings and GitHub feedback live in the sidebar footer', () => {
+  const tree = loadWithRenderer()
+  const topbar = nodeByClass(tree, 'pv-pro-topactions')
+  const footer = nodeByClass(tree, 'pv-pro-syncactions')
+  const feedback = linkByText(footer, '反馈')
+
+  assert.equal(buttonByLabel(topbar, '设置'), null)
+  assert.ok(buttonByText(footer, '设置'))
+  assert.ok(feedback)
+  assert.equal(feedback.props.href, 'https://github.com/bytedd/dsh-plugin-feishu-prompt-library/issues/new')
+  assert.equal(feedback.props.target, '_blank')
+  assert.match(feedback.props.rel, /noopener/)
+})
+
+test('sidebar total count is explicitly labeled', () => {
+  const total = nodeByClass(loadWithRenderer(), 'pv-pro-total-number')
+
+  assert.ok(total)
+  assert.equal(textOf(total), '总数 1 条')
+})
+
+test('sidebar total count sits beside sync status instead of a header block', () => {
+  const tree = loadWithRenderer()
+  const summary = nodeByClass(tree, 'pv-pro-syncsummary')
+  const total = nodeByClass(summary, 'pv-pro-synctotal')
+
+  assert.equal(nodeByClass(tree, 'pv-pro-total'), null)
+  assert.ok(summary)
+  assert.equal(textOf(total), '总数 1 条')
+})
+
+test('sidebar total count aligns with the Feishu open link', () => {
+  const meta = nodeByClass(loadWithRenderer(), 'pv-pro-syncmeta')
+  const total = nodeByClass(meta, 'pv-pro-synctotal')
+
+  assert.ok(meta)
+  assert.match(textOf(meta), /在飞书中打开/)
+  assert.equal(textOf(total), '总数 1 条')
+})
+
+test('sync status row includes the last sync time', () => {
+  const header = nodeByClass(loadWithRenderer(), 'pv-pro-syncheader')
+
+  assert.ok(header)
+  assert.match(textOf(header), /飞书已同步/)
+  assert.match(textOf(header), /刚刚/)
+  assert.doesNotMatch(textOf(header), /最近同步/)
+})
+
+test('sync time and total share aligned grid columns', () => {
+  const tree = loadWithRenderer()
+  const header = nodeByClass(tree, 'pv-pro-syncheader')
+  const meta = nodeByClass(tree, 'pv-pro-syncmeta')
+
+  assert.equal(header.props.style.display, 'contents')
+  assert.equal(meta.props.style.display, 'contents')
+})
+
+test('sync summary omits the redundant association line', () => {
+  const rendered = textOf(loadWithRenderer())
+
+  assert.doesNotMatch(rendered, /已关联飞书多维表格/)
+})
+
+test('search field does not render a keyboard shortcut badge', () => {
+  const search = nodeByClass(loadWithRenderer(), 'pv-pro-search')
+
+  assert.ok(search)
+  assert.equal(nodeByClass(search, 'pv-pro-shortcut'), null)
+})
+
+test('prompt cards keep editing in the more menu instead of a duplicate action', () => {
+  const card = nodeByClass(loadWithRenderer(), 'pv-pro-card')
+
+  assert.ok(card)
+  assert.ok(buttonByText(card, '复制'))
+  assert.ok(buttonByLabel(card, '更多操作'))
+  assert.equal(buttonByText(card, '编辑'), null)
+})
+
+test('prompt card more menu only offers edit and delete', () => {
+  const { client } = loadClientWithRenderer()
+  const menu = client.PromptCardMenu({
+    prompt: state.prompts[0],
+    onCopy: () => {},
+    onEdit: () => {},
+    onDelete: () => {},
+    onClose: () => {},
+  })
+
+  assert.deepEqual(buttonTexts(menu), ['编辑提示词', '删除提示词'])
+})
+
+test('category markers use compact muted styling', () => {
+  const dot = nodeByClass(loadWithRenderer(), 'pv-pro-cat-dot')
+
+  assert.ok(dot)
+  assert.deepEqual({ ...dot.props.style }, {
+    width: '5px',
+    height: '5px',
+    marginLeft: '6px',
+    borderWidth: '1px',
+    '--pv-cat-dot-opacity': 0.45,
+  })
+})
+
+test('category labels are slightly larger and sit closer to the marker', () => {
+  const row = nodeByClass(loadWithRenderer(), 'pv-pro-cat')
+
+  assert.ok(row)
+  assert.deepEqual({ ...row.props.style }, {
+    '--pv-cat-font-size': 'var(--pv-font-md)',
+    '--pv-cat-columns': '16px minmax(0, 1fr)',
+  })
+})
+
+test('category rows omit per-category count columns', () => {
+  const tree = loadWithRenderer()
+  const categoryButton = buttonByText(tree, '写作')
+
+  assert.ok(categoryButton)
+  assert.equal(nodeByClass(categoryButton, 'pv-pro-cat-count'), null)
+})
+
+test('new prompt action uses the primary action treatment', () => {
+  const button = buttonByText(loadWithRenderer(), '新建提示词')
+
+  assert.ok(button)
+  assert.match(button.props.className, /primary/)
+  assert.doesNotMatch(button.props.className, /new-action/)
+})
+
+test('settings can open the effective backup directory', async () => {
+  const { client } = loadClientWithRenderer()
+  const opened = []
+  const notices = []
+
+  assert.equal(typeof client.SettingsDialog, 'function')
+  const tree = client.SettingsDialog({
+    state: {
+      settings: { autoSync: true, copyMode: 'content' },
+      backup: { configured: false, dir: '/Users/ada/.dsh/feishu-prompt-library/backups' },
+      lark: { installed: true, loggedIn: true },
+      remote: {},
+    },
+    onOpenBackup: async () => { opened.push(true) },
+    onToast: (message) => { notices.push(message) },
+  })
+  const button = buttonByText(tree, '打开目录')
+
+  assert.ok(button)
+  await button.props.onClick()
+  assert.equal(opened.length, 1)
+  assert.deepEqual(notices, ['已打开备份目录'])
 })

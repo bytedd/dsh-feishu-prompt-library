@@ -31,6 +31,12 @@ case "$*" in
   *"+field-create"*)
     echo '{}'
     ;;
+  *"+table-list"*)
+    echo '{"items":[{"table_id":"tbl_test","name":"提示词"}]}'
+    ;;
+  *"+table-create"*)
+    echo '{"table_id":"tbl_target"}'
+    ;;
   *"+record-list"*)
     echo '{"ok":false,"error":{"message":"permission denied"}}'
     exit 1

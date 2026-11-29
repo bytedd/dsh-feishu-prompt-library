@@ -26,8 +26,13 @@ case "$*" in
     echo '{"verified":true,"user":{"openId":"ou_test","userName":"Tester"}}'
     exit 0
     ;;
+  *"+table-list"*)
+    echo '{"items":[{"table_id":"tbl_test","name":"提示词"},{"table_id":"tbl_target","name":"测试"}]}'
+    exit 0
+    ;;
   *"+record-list"*)
     : > "${dataDir}/remote.ndjson"
+    echo '{"ok":true,"records_count":0,"has_more":false}'
     exit 0
     ;;
   *"+record-batch-create"*)

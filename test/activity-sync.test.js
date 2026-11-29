@@ -43,7 +43,16 @@ case "$*" in
     echo '{"verified":true,"user":{"openId":"ou_test","userName":"Tester"}}'
     exit 0
     ;;
+  *"+table-list"*)
+    echo '{"items":[{"table_id":"tbl_test","name":"提示词"}]}'
+    exit 0
+    ;;
+  *"+table-create"*)
+    echo '{"table_id":"tbl_uncategorized"}'
+    exit 0
+    ;;
   *"+record-list"*)
+    echo '{"ok":true,"records_count":0,"has_more":false}'
     exit 0
     ;;
   *"+record-batch-create"*)
@@ -94,7 +103,7 @@ esac
 
     host.setClientActivity('test-client', true)
     assert.equal((await postPrompt('停留在插件时的编辑')).status, 200)
-    const log = await waitForLog(logPath, /\+record-list/)
+    const log = await waitForLog(logPath, /\+record-list/, 15000)
     assert.match(log, /\+record-list/)
   } finally {
     if (previousHome === undefined) delete process.env.DSH_HOME

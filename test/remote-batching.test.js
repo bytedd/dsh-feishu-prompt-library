@@ -24,8 +24,15 @@ case "$*" in
   "auth status --json --verify")
     echo '{"verified":true,"user":{"openId":"ou_test","userName":"Tester"}}'
     ;;
+  *"+table-list"*)
+    echo '{"items":[{"table_id":"tbl_test","name":"提示词"}]}'
+    ;;
+  *"+table-create"*)
+    echo '{"table_id":"tbl_uncategorized"}'
+    ;;
   *"+record-list"*)
     : > "${dataDir}/remote.ndjson"
+    echo '{"ok":true,"records_count":0,"has_more":false}'
     ;;
   *)
     echo '{}'
