@@ -10,7 +10,7 @@ test('syntax check reports invalid JavaScript files', async () => {
   try {
     await mkdir(path.join(root, 'lib'), { recursive: true })
     await writeFile(path.join(root, 'lib', 'valid.js'), 'export const value = 1\n', 'utf8')
-    await writeFile(path.join(root, 'lib', 'invalid.js'), 'export const = 1\n', 'utf8')
+    await writeFile(path.join(root, 'lib', 'invalid.js'), 'const = ;\n', 'utf8')
 
     const result = await checkSyntax(root)
     assert.equal(result.checked, 2)
