@@ -204,6 +204,8 @@ $env:FEISHU_PROMPT_LIBRARY_CLI = "C:\path\to\lark-cli.exe"
 ~/.dsh/feishu-prompt-library/backups/store.<时间>.json
 ```
 
+可在插件「设置 → 偏好 → 备份目录」中改为任意可写的绝对路径。已有备份会迁移到新目录，继续最多保留 3 份。
+
 同步规则：
 
 - 本地 `store.json` 是主要工作副本。
