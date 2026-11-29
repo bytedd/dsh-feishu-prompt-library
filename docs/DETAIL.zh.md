@@ -10,6 +10,8 @@
 - 一个完整的提示词库主面板。
 - 本地提示词存储、目录、标签和编辑能力。
 - 通过本机 `lark-cli` 与飞书多维表格双向同步的能力。
+- 通过 `/save-prompt` 精确保存提示词。
+- 通过 `/organize-prompt` 分析文字、网页、图片和视频链接并生成提示词草稿。
 
 ## DSH 声明
 
@@ -41,6 +43,9 @@ Host 负责：
 - 关联已有 Base，或创建并切换到新的 Base。
 - 拉取、创建、更新和删除远程记录。
 - 自动迁移旧版 `~/.dsh/prompt-vault/store.json`。
+- 注册 pending draft、分析和活动租约 API。
+- 注册 `/save-prompt` 与 `/organize-prompt` 聊天命令。
+- 抓取公共网页、图片和可选视频字幕，并生成可编辑提示词草稿。
 
 ## Web Client 能力
 
@@ -48,7 +53,7 @@ Client 入口使用 DSH 的 `window.__ModuleLoader__` classic-script 格式，�
 
 ```js
 exports.apply = apply
-exports.inject = ['slots']
+exports.inject = ['slots', 'layout']
 exports.name = 'feishu-prompt-library'
 ```
 
@@ -58,6 +63,7 @@ Client 向 DSH 注册：
 - `main`：完整提示词库页面。
 
 页面提供搜索、目录、排序、卡片编辑、复制、删除确认、快速收藏、设置和同步状态。
+它还负责接收聊天命令产生的 pending draft，自动切换至主面板，并展示输入、分析、确认三个状态。
 
 ## 数据与隐私
 
@@ -66,6 +72,9 @@ Client 向 DSH 注册：
 - 外部链接只允许 `http:` 和 `https:`。
 - 删除操作需要二次确认。
 - 本地 API 只接受同源请求。
+- 网页抓取阻止 localhost、内网、链路本地地址和恶意重定向。
+- 导入草稿在确认前只保存在 Host 内存中。
+- 自动同步只在用户停留在插件页面时运行；离开页面后，待执行的自动同步会取消。
 
 ## 兼容性
 
