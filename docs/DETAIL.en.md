@@ -39,17 +39,17 @@ It owns the local store, serves the same-origin JSON API, detects `lark-cli`, ma
 
 ## Web Client plugin
 
-The Client registers the sidebar entry and main page through DSH slots. It provides search, folder navigation, prompt cards, editing, copying, confirmed deletion, quick capture, import review, sync settings, and responsive desktop UI.
+The Client registers the sidebar entry and main page through DSH slots. It provides search, folder navigation, prompt cards, editing, copying, confirmed deletion, quick capture, import review, sync settings, and responsive desktop UI. Settings and feedback remain in the sidebar footer; feedback opens the repository's GitHub new-issue page in a new window.
 
 Automatic Feishu sync runs only while the Feishu Cloud Library panel is visible, the window is focused, and `autoSync` is enabled. Leaving, hiding, or unfocusing the panel clears its activity lease and cancels any delayed automatic sync.
 
 If the linked Feishu Base has been deleted, the Host creates a replacement Base, switches the saved remote target, and restores the local library into it.
 
-The Host keeps three timestamped backup files at most, restores the newest valid backup when `store.json` is corrupt, and allows the backup directory to be changed to any writable absolute path. Existing backups are migrated to the new directory.
+The Host keeps three timestamped backup files at most, restores the newest valid backup when `store.json` is corrupt, and allows the backup directory to be changed to any writable absolute path. Existing backups are migrated to the new directory. The settings panel can open the effective backup directory in the platform file manager.
 
 ## Compatibility
 
 - DSH `>= 0.2.2-rc.1`
 - Node.js `^22.19.0 || >=24.0.0`
-- macOS, Windows, and Linux
+- macOS, Windows, and Linux, including opening backup directories in Finder, Explorer, and the Linux default file manager
 - Optional `@larksuite/cli`

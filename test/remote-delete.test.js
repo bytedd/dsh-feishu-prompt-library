@@ -24,8 +24,23 @@ case "$*" in
   "auth status --json --verify")
     echo '{"verified":true,"user":{"openId":"ou_test","userName":"Tester"}}'
     ;;
+  *"+table-list"*)
+    echo '{"items":[{"table_id":"tbl_test","name":"提示词"}]}'
+    ;;
+  *"+table-create"*)
+    echo '{"table_id":"tbl_uncategorized"}'
+    ;;
   *"+record-list"*)
-    printf '%s\\n' '{"record_id":"rec_b","fields":{"提示词ID":"pv_b","标题":"保留","正文":"B","分类":"","标签":"","更新时间":"2","已删除":false}}' > "${dataDir}/remote.ndjson"
+    case "$*" in
+      *"--table-id tbl_uncategorized"*)
+        printf '%s\\n' '{"record_id":"rec_b","fields":{"提示词ID":"pv_b","标题":"保留","正文":"B","分类":"","标签":"","更新时间":"2","已删除":false}}' > "${dataDir}/remote.ndjson"
+        ;;
+      *)
+        : > "${dataDir}/remote.ndjson"
+        ;;
+    esac
+    count=$(awk 'NF { n += 1 } END { print n + 0 }' "${dataDir}/remote.ndjson")
+    printf '{"ok":true,"records_count":%s,"has_more":false}\\n' "$count"
     ;;
   *)
     echo '{}'

@@ -43,11 +43,10 @@ function loadIcon() {
   return client
 }
 
-test('sidebar icon communicates a saved library book rather than generic text lines', () => {
+test('sidebar icon uses a minimal two-stroke open book', () => {
   const client = loadIcon()
   assert.equal(typeof client.PromptIcon, 'function')
   const icon = client.PromptIcon({ size: 18 })
-  assert.equal(icon.props['data-icon'], 'library-book')
-  assert.ok(icon.props.children.some((child) => child.props && child.props.key === 'bookmark'))
-  assert.ok(icon.props.children.some((child) => child.props && child.props.key === 'text'))
+  assert.equal(icon.props['data-icon'], 'open-book')
+  assert.deepEqual(icon.props.children.map((child) => child.props.key), ['left-page', 'right-page'])
 })

@@ -27,6 +27,19 @@ case "$*" in
     echo '{"verified":true,"user":{"openId":"ou_test","userName":"Tester"}}'
     exit 0
     ;;
+  *"+table-list"*)
+    case "$*" in
+      *"--base-token bas_deleted"*)
+        echo '{"ok":false,"error":{"code":1002,"message":"note has been deleted"}}'
+        exit 1
+        ;;
+      *"--base-token bas_recreated"*)
+        echo '{"items":[{"table_id":"tbl_recreated","name":"测试"}]}'
+        exit 0
+        ;;
+    esac
+    exit 1
+    ;;
   *"+record-list"*)
     case "$*" in
       *"--base-token bas_deleted"*)
@@ -35,6 +48,7 @@ case "$*" in
         ;;
       *"--base-token bas_recreated"*)
         : > "${dataDir}/remote.ndjson"
+        echo '{"ok":true,"records_count":0,"has_more":false}'
         exit 0
         ;;
     esac

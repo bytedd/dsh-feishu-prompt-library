@@ -104,16 +104,39 @@
 
 - **即时打开**：点击侧栏后先读本地数据，实测约 100ms 显示页面。
 - **格式保真**：编辑、新建和快速收藏都不改写正文格式。
-- **低误触编辑**：复制和编辑直接可见，删除收在右下角 `⋯` 菜单并二次确认。
+- **低误触编辑**：复制直接可见，编辑收在右下角 `⋯` 菜单，也可双击卡片进入；删除菜单项会二次确认。
 - **快速收藏**：打开后直接聚焦正文；空白内容点击其他区域会自动收起。
 - **本地优先**：本地 `store.json` 是主要工作副本，离线也能完整使用。
 - **飞书同步**：支持已有 Base 或新建并切换同步表，检测与同步不阻塞页面。
+- **GitHub 反馈**：左侧栏底部提供反馈入口，直接打开项目的新建 Issue 页面。
 - **可靠存储**：写入前创建按时间命名的本地备份，最多保留 3 份；主文件损坏时自动尝试恢复最新有效备份。
-- **跨平台**：支持 macOS、Windows、Linux，以及深浅色和窄窗口布局。
+- **跨平台与自适应布局**：支持 macOS、Windows、Linux、深浅色、窄面板和系统字体放大；菜单、表单和弹窗会随可用空间重排，目录列表在低高度窗口中独立滚动。
 
 ## 安装
 
-### 本地试用
+### 从 npm 安装
+
+macOS：
+
+```bash
+"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" \
+  plugin --profile desktop \
+  add dsh-plugin-feishu-prompt-library
+```
+
+Linux：
+
+```bash
+dsh plugin --profile desktop add dsh-plugin-feishu-prompt-library
+```
+
+Windows PowerShell：
+
+```powershell
+dsh plugin --profile desktop add dsh-plugin-feishu-prompt-library
+```
+
+### 从本地源码安装
 
 先把当前源码目录安装到 DSH：
 
@@ -164,6 +187,8 @@ lark-cli auth login --recommend
 1. 粘贴已有飞书 Base 链接，点击「关联」。
 2. 或点击「新建并切换同步表」，创建新的远程 Base 并切换后续同步目标。
 
+同步采用「一个目录一张表」的结构：每个提示词目录会对应 Base 中的一张同名数据表；没有目录的提示词进入「未分类」表。目录改名时表名会同步修改，目录删除后其中的提示词会先迁移到「未分类」表，再删除原目录表。
+
 远程表字段会自动检查并补齐：
 
 | 字段 | 类型 |
@@ -198,13 +223,19 @@ $env:FEISHU_PROMPT_LIBRARY_CLI = "C:\path\to\lark-cli.exe"
 ~/.dsh/feishu-prompt-library/store.json
 ```
 
+Windows：
+
+```text
+%USERPROFILE%\.dsh\feishu-prompt-library\store.json
+```
+
 备份目录：
 
 ```text
 ~/.dsh/feishu-prompt-library/backups/store.<时间>.json
 ```
 
-可在插件「设置 → 偏好 → 备份目录」中改为任意可写的绝对路径。已有备份会迁移到新目录，继续最多保留 3 份。
+可在插件「设置 → 偏好 → 备份目录」中改为任意可写的绝对路径。已有备份会迁移到新目录，继续最多保留 3 份；点击「打开目录」可直接用系统文件管理器查看实际生效的备份目录。
 
 同步规则：
 
@@ -212,11 +243,15 @@ $env:FEISHU_PROMPT_LIBRARY_CLI = "C:\path\to\lark-cli.exe"
 - 每次写入前保存上一版本，备份按时间排序，最多保留 3 份。
 - `store.json` 无法解析时，会先隔离损坏文件，再从最新有效备份恢复。
 - 使用「提示词ID」对齐本地与远程记录。
+- 每个目录独立写入一张同名的飞书数据表，未分类内容写入「未分类」表。
+- 首次关联旧的单表 Base 时，会先创建各目录表并迁移记录；迁移成功后自动删除旧的「提示词」混合表。
 - 更新时间较新的版本获胜。
 - 新建、编辑和删除后，如果仍停留在插件页面，就按偏好自动同步。
 - 只有插件页面可见且窗口处于焦点、同时开启自动同步时，才执行自动同步；离开或失焦后，延迟中的自动同步也会停止。
 - 如果远程记录被全部删除，下次打开插件会自动把当前本地词库重新同步到远程。
 - 如果远程表还有其他记录，而某条已同步记录被单独删除，该删除会同步回本地，不会重新创建。
+- 如果只有某个目录的数据表被删除，会自动重建该目录表并从本地恢复提示词，不会删除本地目录内容。
+- 远端记录会分页读取到 `has_more=false`；分页信息、数据版本或 NDJSON 内容不完整时会中止同步，不执行删除推断。
 - 如果整个远程飞书 Base 已被删除，下次打开插件会自动新建 Base、切换同步目标，并把本地词库全量写入新 Base。
 - 创建和更新会按 200 条一批执行，超过 200 条也不会静默遗漏。
 - pending 导入草稿只保存在内存中，用户确认前不落盘，也不触发飞书同步。
@@ -274,6 +309,15 @@ PLAYWRIGHT_MODULE=/path/to/playwright/package.json \
 DSH_WEB_URL=http://127.0.0.1:3100/?token=... \
 node test/e2e-live.mjs
 ```
+
+真实 Chromium 布局回归覆盖紧凑窗口、窄面板和 200% 字体放大：
+
+```bash
+CHROMIUM_PATH=/path/to/chromium \
+node --test test/responsive-layout.test.js
+```
+
+未设置 `CHROMIUM_PATH` 时，普通 `npm test` 会跳过该项，其他单元与渲染测试仍会执行。
 
 目录结构：
 

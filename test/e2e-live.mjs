@@ -122,7 +122,8 @@ assert.equal(await firstCard.locator('.pv-pro-cardcat').textContent(), categoryN
 assert.equal(await firstCard.locator('.pv-pro-cardmenu').count(), 0)
 assert.equal(await firstCard.getByText('删除提示词', { exact: true }).count(), 0)
 
-await firstCard.getByRole('button', { name: '编辑', exact: true }).click()
+await firstCard.locator('.pv-pro-cardaction.more').click()
+await firstCard.getByText('编辑提示词', { exact: true }).click()
 const editor = page.locator('.pv-pro-drawer')
 await editor.waitFor({ state: 'visible' })
 assert.equal(await editor.locator('.pv-pro-textarea').inputValue(), content)
@@ -130,6 +131,7 @@ await editor.getByRole('button', { name: '关闭编辑' }).click()
 await editor.waitFor({ state: 'hidden' })
 
 await firstCard.locator('.pv-pro-cardaction.more').click()
+assert.equal(await firstCard.getByText('复制正文', { exact: true }).count(), 0)
 await firstCard.getByText('删除提示词', { exact: true }).waitFor({ state: 'visible' })
 await page.keyboard.press('Escape')
 await firstCard.getByText('删除提示词', { exact: true }).waitFor({ state: 'hidden' })
@@ -164,12 +166,23 @@ await confirm.waitFor({ state: 'visible' })
 await confirm.getByRole('button', { name: '确认删除' }).click()
 await page.locator('.pv-pro-cat-name').filter({ hasText: renamedCategoryName }).waitFor({ state: 'hidden' })
 
-await page.locator('.pv-pro-iconbtn[aria-label="设置"]').click()
+await page.locator('.pv-pro-syncaction.settings').click()
 const settingsModal = page.locator('.pv-pro-modal')
 await settingsModal.locator('.pv-pro-dialogtitle').filter({ hasText: /^设置$/ }).waitFor({ state: 'visible' })
 const backupInput = settingsModal.getByPlaceholder('绝对路径，或 ~/backups')
 await backupInput.waitFor({ state: 'visible' })
 assert.ok((await backupInput.inputValue()).length > 0)
+await page.route('**/feishu-prompt-library/api/backup/open', async (route) => {
+  assert.equal(route.request().method(), 'POST')
+  await route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ ok: true }),
+  })
+})
+await settingsModal.getByRole('button', { name: '打开目录' }).click()
+await page.getByText('已打开备份目录', { exact: true }).waitFor({ state: 'visible' })
+await page.unroute('**/feishu-prompt-library/api/backup/open')
 const customBackupDir = `/private/tmp/feishu-library-e2e-backups-${suffix}`
 await backupInput.fill(customBackupDir)
 await settingsModal.getByRole('button', { name: '保存路径' }).click()

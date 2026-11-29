@@ -26,3 +26,8 @@ jobs:
           npm run check
           npm pack --dry-run
           npm audit --omit=dev --audit-level=high
+      - name: Verify responsive layout
+        if: runner.os == 'Linux'
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: node --test test/responsive-layout.test.js
