@@ -81,6 +81,23 @@ test('image URLs resolve to a bounded base64 payload', async () => {
   assert.equal(result.image.data, bytes.toString('base64'))
 })
 
+test('source fetching receives the DNS address that was checked', async () => {
+  let connectedAddress = ''
+  const result = await resolveSource({ kind: 'url', value: 'https://example.com/article' }, {
+    fetchImpl: async (_url, options) => {
+      connectedAddress = options && options.address
+      return new Response('<html><body>正文</body></html>', {
+        status: 200,
+        headers: { 'content-type': 'text/html' },
+      })
+    },
+    lookupImpl: async () => [{ address: '93.184.216.34', family: 4 }],
+  })
+
+  assert.equal(result.kind, 'web')
+  assert.equal(connectedAddress, '93.184.216.34')
+})
+
 test('video metadata uses available captions when yt-dlp can resolve them', async () => {
   const fakeFetch = async (url) => {
     if (String(url).includes('caption')) {
