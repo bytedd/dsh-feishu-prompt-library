@@ -419,3 +419,55 @@ test('settings can open the effective backup directory', async () => {
   assert.equal(opened.length, 1)
   assert.deepEqual(notices, ['已打开备份目录'])
 })
+
+test('link dialog shows both counts and lets the user merge, overwrite or cancel', () => {
+  const { client } = loadClientWithRenderer()
+  const chosen = []
+  const cancelled = []
+  const tree = client.LinkModeDialog({
+    info: { ok: true, readable: true, localCount: 4, remoteCount: 9, tableCount: 2, overwriteAvailable: true, reason: '' },
+    onChoose: (mode) => { chosen.push(mode) },
+    onCancel: () => { cancelled.push(true) },
+  })
+  const rendered = textOf(tree)
+
+  assert.match(rendered, /4 条/)
+  assert.match(rendered, /9 条/)
+  assert.match(rendered, /2 张数据表/)
+  assert.match(rendered, /合并/)
+  assert.match(rendered, /用远端覆盖本地/)
+  assert.match(rendered, /先备份再移除/)
+
+  const overwrite = buttonByText(tree, '用远端覆盖本地')
+  assert.ok(overwrite)
+  assert.equal(overwrite.props.disabled, false)
+  overwrite.props.onClick()
+  buttonByText(tree, '合并').props.onClick()
+  buttonByText(tree, '取消').props.onClick()
+  assert.deepEqual(chosen, ['overwrite', 'merge'])
+  assert.equal(cancelled.length, 1)
+})
+
+test('link dialog disables overwrite and explains why when the remote is unusable', () => {
+  const { client } = loadClientWithRenderer()
+  const unreadable = client.LinkModeDialog({
+    info: { ok: true, readable: false, message: '远端读取失败：permission denied', localCount: 2, remoteCount: null, overwriteAvailable: false },
+    onChoose: () => {},
+    onCancel: () => {},
+  })
+
+  assert.equal(buttonByText(unreadable, '用远端覆盖本地').props.disabled, true)
+  assert.match(textOf(unreadable), /读取失败/)
+  assert.match(textOf(unreadable), /permission denied/)
+  assert.ok(!buttonByText(unreadable, '合并').props.disabled)
+
+  const nonStandard = client.LinkModeDialog({
+    info: { ok: true, readable: true, localCount: 2, remoteCount: 5, tableCount: 1, overwriteAvailable: false, reason: '「写作」表缺少字段：标签' },
+    onChoose: () => {},
+    onCancel: () => {},
+  })
+
+  assert.equal(buttonByText(nonStandard, '用远端覆盖本地').props.disabled, true)
+  assert.match(textOf(nonStandard), /缺少字段：标签/)
+  assert.match(textOf(nonStandard), /本地数据和远端配置都不会改变/)
+})
