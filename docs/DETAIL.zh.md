@@ -42,7 +42,6 @@ Host 负责：
 - 检测 `lark-cli`、登录状态和飞书 Base 链接。
 - 关联已有 Base，或创建并切换到新的 Base。
 - 拉取、创建、更新和删除远程记录。
-- 自动迁移旧版 `~/.dsh/prompt-vault/store.json`。
 - 注册 pending draft、分析和活动租约 API。
 - 注册 `/save-prompt` 与 `/organize-prompt` 聊天命令。
 - 抓取公共网页、图片和可选视频字幕，并生成可编辑提示词草稿。

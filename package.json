@@ -1,6 +1,6 @@
 {
   "name": "dsh-feishu-prompt-library",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": false,
   "description": "DSH 提示词知识库：从网页、视频和图片链接提取提示词，本地优先管理，并自动同步到飞书/Lark 多维表格",
   "type": "module",

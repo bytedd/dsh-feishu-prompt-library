@@ -35,7 +35,7 @@ export const inject = ['webServer']
 export function apply(ctx, config)
 ```
 
-It owns the local store, serves the same-origin JSON API, detects `lark-cli`, manages Feishu Base records, migrates legacy local data, registers import commands, resolves public sources, and produces reviewed prompt drafts.
+It owns the local store, serves the same-origin JSON API, detects `lark-cli`, manages Feishu Base records, registers import commands, resolves public sources, and produces reviewed prompt drafts.
 
 ## Web Client plugin
 
