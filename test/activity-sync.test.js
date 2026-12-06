@@ -105,6 +105,14 @@ esac
     assert.equal((await postPrompt('停留在插件时的编辑')).status, 200)
     const log = await waitForLog(logPath, /\+record-list/, 15000)
     assert.match(log, /\+record-list/)
+    // Wait for background sync to settle before finally restores DSH_HOME and removes home.
+    const syncDeadline = Date.now() + 10000
+    while (Date.now() < syncDeadline) {
+      const stateRes = await host.handle(new Request('http://localhost/feishu-prompt-library/api/state'))
+      const state = await stateRes.json()
+      if (!state.remote.syncing) break
+      await sleep(50)
+    }
   } finally {
     if (previousHome === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = previousHome
