@@ -50,6 +50,12 @@ test('pending draft API supports claim and exact analysis without LLM', async ()
       { method: 'POST' },
     ))
     assert.equal(secondClaim.status, 404)
+
+    const badEncodingClaim = await host.handle(new Request(
+      'http://localhost/feishu-prompt-library/api/import/pending/%E0%A4%A/claim',
+      { method: 'POST' },
+    ))
+    assert.equal(badEncodingClaim.status, 400)
   } finally {
     clearDrafts()
     if (previousHome === undefined) delete process.env.DSH_HOME

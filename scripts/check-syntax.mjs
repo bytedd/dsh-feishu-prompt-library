@@ -14,7 +14,7 @@ export async function sourceFiles(root) {
       else if (/\.(?:js|mjs)$/.test(entry.name)) output.push(fullPath)
     }
   }
-  for (const name of ['lib', 'test', 'scripts']) {
+  for (const name of ['lib', 'src', 'test', 'scripts']) {
     const directory = path.join(root, name)
     try {
       await fs.access(directory)

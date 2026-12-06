@@ -1,6 +1,6 @@
 {
   "name": "dsh-feishu-prompt-library",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "private": false,
   "description": "DSH 提示词知识库：从网页、视频和图片链接提取提示词，本地优先管理，并自动同步到飞书/Lark 多维表格",
   "type": "module",
@@ -86,8 +86,9 @@
     "access": "public"
   },
   "scripts": {
-    "check": "node scripts/check-syntax.mjs",
+    "build:client": "node scripts/build-client.mjs",
+    "check": "node scripts/check-syntax.mjs && node scripts/build-client.mjs --check",
     "test": "node scripts/run-tests.mjs",
-    "prepack": "npm test && npm run check"
+    "prepack": "npm run build:client && npm test && npm run check"
   }
 }

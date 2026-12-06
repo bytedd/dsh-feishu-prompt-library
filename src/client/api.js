@@ -1,0 +1,229 @@
+function ensureStyle() {
+  if (typeof document === 'undefined') return
+  var el = document.getElementById('pv-pro-style')
+  if (!el) {
+    el = document.createElement('style')
+    el.id = 'pv-pro-style'
+    document.head.appendChild(el)
+  }
+  if (el.textContent !== CSS) el.textContent = CSS
+}
+
+async function api(path, body) {
+  var options = { method: body === undefined ? 'GET' : 'POST', headers: {} }
+  options.headers[CLIENT_REQUEST_HEADER] = '1'
+  if (body !== undefined) {
+    options.headers['content-type'] = 'application/json'
+    options.body = JSON.stringify(body)
+  }
+  var response = await fetch(API + path, options)
+  var data = null
+  try { data = await response.json() } catch (_) { data = null }
+  if (!response.ok && (!data || data.ok !== false)) {
+    throw new Error((data && data.message) || ('HTTP ' + response.status))
+  }
+  return data || { ok: false, message: '服务返回了空响应' }
+}
+
+function buildPromptPayload(input) {
+  var source = input || {}
+  var rawContent = source.content === null || source.content === undefined ? '' : String(source.content)
+  return {
+    id: source.id || '',
+    title: String(source.title || '').trim(),
+    content: rawContent,
+    categoryId: String(source.categoryId || ''),
+    tags: buildTags(source.tags),
+  }
+}
+
+function buildTags(value) {
+  var raw = Array.isArray(value)
+    ? value.filter((item) => item !== null && item !== undefined).map((item) => String(item).trim())
+    : String(value || '').split(/[,，]/).map((tag) => tag.trim())
+  var seen = Object.create(null)
+  var unique = []
+  for (var i = 0; i < raw.length; i += 1) {
+    if (!raw[i] || seen[raw[i]]) continue
+    seen[raw[i]] = true
+    unique.push(raw[i])
+  }
+  return unique
+}
+
+function shouldCollapseCapture(values) {
+  var input = values || {}
+  return !String(input.title || '').trim()
+    && !String(input.content || '').trim()
+    && !String(input.tags || '').trim()
+}
+
+function focusableElements(container) {
+  if (!container || typeof container.querySelectorAll !== 'function') return []
+  return Array.prototype.slice.call(container.querySelectorAll(
+    'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+  )).filter((element) => !element.hidden
+    && (typeof element.getAttribute !== 'function' || element.getAttribute('aria-hidden') !== 'true'))
+}
+
+function trapDialogKey(event, container, activeElement) {
+  if (!event || event.key !== 'Tab') return
+  var elements = focusableElements(container)
+  if (!elements.length) return
+  var first = elements[0]
+  var last = elements[elements.length - 1]
+  if (event.shiftKey && activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
+function useDialogFocus() {
+  var ref = useRef(null)
+  useEffect(() => {
+    var previous = document.activeElement
+    var container = ref.current
+    if (!container) return undefined
+    var timer = setTimeout(() => {
+      if (container.contains && container.contains(document.activeElement)) return
+      var elements = focusableElements(container)
+      if (elements.length) elements[0].focus()
+    }, 0)
+    function onKey(event) {
+      trapDialogKey(event, container, document.activeElement)
+    }
+    container.addEventListener('keydown', onKey)
+    return () => {
+      clearTimeout(timer)
+      container.removeEventListener('keydown', onKey)
+      if (previous && typeof previous.focus === 'function') previous.focus()
+    }
+  }, [])
+  return ref
+}
+
+function shortcutLabel(platform, key) {
+  return (/^Mac|iPhone|iPad|iPod/i.test(String(platform || '')) ? '⌘ ' : 'Ctrl ') + key
+}
+
+function currentPlatform() {
+  if (typeof navigator === 'undefined') return ''
+  var uaData = navigator.userAgentData
+  return (uaData && uaData.platform) || navigator.platform || navigator.userAgent || ''
+}
+
+function safeExternalUrl(value) {
+  try {
+    var url = new URL(String(value || ''))
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : ''
+  } catch (_) {
+    return ''
+  }
+}
+
+function relativeTime(ts) {
+  if (!ts) return ''
+  var diff = Date.now() - ts
+  if (diff < 60000) return '刚刚'
+  if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前'
+  if (diff < 86400000) return Math.floor(diff / 3600000) + ' 小时前'
+  if (diff < 2592000000) return Math.floor(diff / 86400000) + ' 天前'
+  var date = new Date(ts)
+  return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0')
+}
+
+function formatCount(value) {
+  return String(Number(value) || 0).padStart(2, '0')
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(String(text || ''))
+    return true
+  } catch (_) {
+    try {
+      var area = document.createElement('textarea')
+      area.value = String(text || '')
+      area.setAttribute('readonly', '')
+      area.style.position = 'fixed'
+      area.style.opacity = '0'
+      document.body.appendChild(area)
+      area.select()
+      var copied = document.execCommand('copy')
+      area.remove()
+      return copied
+    } catch (_fallback) {
+      return false
+    }
+  }
+}
+
+function shouldShowSyncError(error, dismissedError) {
+  return Boolean(error && error !== dismissedError)
+}
+
+function isPluginSurfaceActive(snapshot, doc) {
+  var info = snapshot || {}
+  var view = doc || {}
+  var visible = view.hidden !== true && view.visibilityState !== 'hidden'
+  var focused = typeof view.hasFocus !== 'function' || view.hasFocus()
+  return info.activePanelId === PANEL_ID && visible && focused
+}
+
+function shouldRunActivitySync(active, activity) {
+  return Boolean(active && activity && activity.autoSync !== false)
+}
+
+var SYNC_REASON_LABELS = {
+  'manual': '手动同步',
+  'panel-open': '打开面板',
+  'prompt-save': '保存提示词',
+  'prompt-delete': '删除提示词',
+  'category-create': '新建分组',
+  'category-rename': '重命名分组',
+  'category-delete': '删除分组',
+  'link': '关联多维表格',
+  'create': '新建多维表格',
+  'edit': '本地编辑',
+}
+
+function syncReasonLabel(reason) {
+  return SYNC_REASON_LABELS[reason] || '同步'
+}
+
+function formatSyncTime(ts) {
+  if (!ts) return ''
+  var date = new Date(Number(ts))
+  if (Number.isNaN(date.getTime())) return ''
+  var clock = String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0')
+  if (date.toDateString() === new Date().toDateString()) return clock
+  return String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0') + ' ' + clock
+}
+
+function syncChangeLabel(entry) {
+  var item = entry || {}
+  if (item.ok === false) return item.error || '同步失败'
+  if (!item.changed) return '无变化'
+  var parts = []
+  if (item.recreated) parts.push('重建多维表格')
+  if (Number(item.created) > 0) parts.push('远端新建 ' + Number(item.created))
+  if (Number(item.updated) > 0) parts.push('远端更新 ' + Number(item.updated))
+  if (Number(item.removed) > 0) parts.push('远端删除 ' + Number(item.removed))
+  if (Number(item.pulled) > 0) parts.push('本地拉取 ' + Number(item.pulled))
+  if (Number(item.deleted) > 0) parts.push('本地移除 ' + Number(item.deleted))
+  return parts.length ? '有变化：' + parts.join(' · ') : '有变化'
+}
+
+function syncSuccessMessage(result) {
+  var created = Number(result && result.created) || 0
+  var deleted = Number(result && result.deleted) || 0
+  if (result && result.recreated) {
+    return '远程飞书文档已删除，已新建并恢复 ' + created + ' 条提示词'
+  }
+  if (deleted > 0) return '同步完成，已移除 ' + deleted + ' 条远端已删除提示词'
+  if (created > 0) return '远程为空，已从本地恢复 ' + created + ' 条提示词'
+  return '同步完成'
+}
