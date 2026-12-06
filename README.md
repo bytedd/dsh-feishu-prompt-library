@@ -184,8 +184,6 @@ dsh plugin --profile desktop add "link:C:\absolute\path\to\dsh-feishu-prompt-lib
 
 安装后重启 DSH，左侧栏会出现「飞书云词库」。
 
-如果已安装旧版 `dsh-plugin-prompt-vault`，请先停用旧版，避免两个入口同时修改同一份数据或远程表。新版首次启动会自动迁移旧数据。
-
 ### 环境要求
 
 - DSH `>= 0.2.2-rc.1`
@@ -255,8 +253,6 @@ Windows PowerShell：
 ```powershell
 $env:FEISHU_PROMPT_LIBRARY_CLI = "C:\path\to\lark-cli.exe"
 ```
-
-插件也兼容 `FEISHU_PROMPT_VAULT_CLI`、`PROMPT_VAULT_PRO_CLI` 和 `PROMPT_VAULT_CLI`。
 
 ## 数据与同步
 
