@@ -1,17 +1,17 @@
 {
-  "name": "dsh-plugin-feishu-prompt-library",
-  "version": "1.0.5",
+  "name": "dsh-feishu-prompt-library",
+  "version": "1.1.0",
   "private": false,
   "description": "DSH 提示词知识库：从网页、视频和图片链接提取提示词，本地优先管理，并自动同步到飞书/Lark 多维表格",
   "type": "module",
   "license": "MIT",
-  "homepage": "https://github.com/bytedd/dsh-plugin-feishu-prompt-library#readme",
+  "homepage": "https://github.com/bytedd/dsh-feishu-prompt-library#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bytedd/dsh-plugin-feishu-prompt-library.git"
+    "url": "git+https://github.com/bytedd/dsh-feishu-prompt-library.git"
   },
   "bugs": {
-    "url": "https://github.com/bytedd/dsh-plugin-feishu-prompt-library/issues"
+    "url": "https://github.com/bytedd/dsh-feishu-prompt-library/issues"
   },
   "icon": "icon.svg",
   "main": "lib/index.js",

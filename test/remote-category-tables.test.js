@@ -10,59 +10,83 @@ test('sync moves a legacy table into one Feishu table per category', posixCliTes
   const dataDir = path.join(home, 'feishu-prompt-library')
   const fakeCli = path.join(home, 'fake-lark-cli')
   const logPath = path.join(dataDir, 'fake-cli.log')
+  const statePath = path.join(dataDir, 'remote-state.json')
   const previousHome = process.env.DSH_HOME
   const previousCli = process.env.FEISHU_PROMPT_LIBRARY_CLI
 
   process.env.DSH_HOME = home
   process.env.FEISHU_PROMPT_LIBRARY_CLI = fakeCli
   await mkdir(dataDir, { recursive: true })
-  await writeFile(fakeCli, `#!/bin/sh
-echo "$*" >> "${logPath}"
-case "$*" in
-  "--version")
-    echo "1.0.0"
-    ;;
-  "auth status --json --verify")
-    echo '{"verified":true,"user":{"openId":"ou_test","userName":"Tester"}}'
-    ;;
-  *"+table-list"*)
-    echo '{"items":[{"table_id":"tbl_legacy","name":"提示词"}]}'
-    ;;
-  *"+table-create"*)
-    case "$*" in
-      *"--name 股票"*) echo '{"table_id":"tbl_stock"}' ;;
-      *"--name AI出图"*) echo '{"table_id":"tbl_ai"}' ;;
-      *"--name 视频"*) echo '{"table_id":"tbl_video"}' ;;
-      *"--name 未分类"*) echo '{"table_id":"tbl_uncategorized"}' ;;
-      *) echo '{}' ;;
-    esac
-    ;;
-  *"+field-list"*)
-    echo '{"items":[]}'
-    ;;
-  *"+record-list"*)
-    case "$*" in
-      *"--table-id tbl_legacy"*)
-        printf '%s\\n' '{"record_id":"rec_old_stock","fields":{"提示词ID":"pv_stock","标题":"股票提示词","正文":"stock","分类":"股票","标签":"","更新时间":"1","已删除":false}}' > "${dataDir}/remote.ndjson"
-        printf '%s\\n' '{"record_id":"rec_old_ai","fields":{"提示词ID":"pv_ai","标题":"AI 提示词","正文":"ai","分类":"AI出图","标签":"","更新时间":"1","已删除":false}}' >> "${dataDir}/remote.ndjson"
-        ;;
-      *)
-        : > "${dataDir}/remote.ndjson"
-        ;;
-    esac
-    count=$(awk 'NF { n += 1 } END { print n + 0 }' "${dataDir}/remote.ndjson")
-    printf '{"ok":true,"records_count":%s,"has_more":false}\\n' "$count"
-    ;;
-  *"+record-batch-create"*)
-    echo '{"record_id_list":["rec_migrated"]}'
-    ;;
-  *"+table-delete"*)
-    echo '{}'
-    ;;
-  *)
-    echo '{}'
-    ;;
-esac
+  await writeFile(statePath, JSON.stringify({
+    tables: [{ table_id: 'tbl_legacy', name: '提示词' }],
+    records: [
+      {
+        tableId: 'tbl_legacy',
+        record_id: 'rec_old_stock',
+        fields: { '提示词ID': 'pv_stock', '标题': '股票提示词', '正文': 'stock', '分类': '股票', '标签': '', '更新时间': '1', '已删除': false },
+      },
+      {
+        tableId: 'tbl_legacy',
+        record_id: 'rec_old_ai',
+        fields: { '提示词ID': 'pv_ai', '标题': 'AI 提示词', '正文': 'ai', '分类': 'AI出图', '标签': '', '更新时间': '1', '已删除': false },
+      },
+    ],
+  }), 'utf8')
+  await writeFile(fakeCli, `#!${process.execPath}
+import fs from 'node:fs'
+const args = process.argv.slice(2)
+fs.appendFileSync(${JSON.stringify(logPath)}, args.join(' ') + '\\n')
+const cmd = args.join(' ')
+const argVal = (flag) => {
+  const idx = args.indexOf(flag)
+  return idx >= 0 ? args[idx + 1] : ''
+}
+const readState = () => JSON.parse(fs.readFileSync(${JSON.stringify(statePath)}, 'utf8'))
+const writeState = (s) => fs.writeFileSync(${JSON.stringify(statePath)}, JSON.stringify(s))
+const tableMap = { '股票': 'tbl_stock', 'AI出图': 'tbl_ai', '视频': 'tbl_video', '未分类': 'tbl_uncategorized' }
+
+if (cmd === '--version') {
+  console.log('1.0.0')
+} else if (cmd === 'auth status --json --verify') {
+  console.log('{"verified":true,"user":{"openId":"ou_test","userName":"Tester"}}')
+} else if (cmd.includes('+table-list')) {
+  console.log(JSON.stringify({ items: readState().tables }))
+} else if (cmd.includes('+table-create')) {
+  const name = argVal('--name')
+  const tableId = tableMap[name] || ('tbl_' + name)
+  const state = readState()
+  if (!state.tables.some((t) => t.table_id === tableId)) state.tables.push({ table_id: tableId, name })
+  writeState(state)
+  console.log(JSON.stringify({ table_id: tableId }))
+} else if (cmd.includes('+table-delete')) {
+  const tableId = argVal('--table-id')
+  const state = readState()
+  state.tables = state.tables.filter((t) => t.table_id !== tableId)
+  state.records = state.records.filter((r) => r.tableId !== tableId)
+  writeState(state)
+  console.log('{}')
+} else if (cmd.includes('+field-list')) {
+  console.log('{"items":[]}')
+} else if (cmd.includes('+record-list')) {
+  const tableId = argVal('--table-id')
+  const rows = readState().records.filter((r) => r.tableId === tableId)
+  fs.writeFileSync(${JSON.stringify(path.join(dataDir, 'remote.ndjson'))}, rows.map((r) => JSON.stringify({ record_id: r.record_id, fields: r.fields })).join('\\n') + (rows.length ? '\\n' : ''))
+  console.log(JSON.stringify({ ok: true, records_count: rows.length, has_more: false }))
+} else if (cmd.includes('+record-batch-create')) {
+  const tableId = argVal('--table-id')
+  const payload = JSON.parse(argVal('--json'))
+  const state = readState()
+  const ids = []
+  for (const fields of payload.create_records || []) {
+    const id = 'rec_migrated_' + (fields['提示词ID'] || state.records.length)
+    state.records.push({ tableId, record_id: id, fields })
+    ids.push(id)
+  }
+  writeState(state)
+  console.log(JSON.stringify({ record_id_list: ids }))
+} else {
+  console.log('{}')
+}
 `, 'utf8')
   await chmod(fakeCli, 0o755)
 

@@ -236,7 +236,7 @@ test('settings and GitHub feedback live in the sidebar footer', () => {
   assert.equal(buttonByLabel(topbar, '设置'), null)
   assert.ok(buttonByText(footer, '设置'))
   assert.ok(feedback)
-  assert.equal(feedback.props.href, 'https://github.com/bytedd/dsh-plugin-feishu-prompt-library/issues/new')
+  assert.equal(feedback.props.href, 'https://github.com/bytedd/dsh-feishu-prompt-library/issues/new')
   assert.equal(feedback.props.target, '_blank')
   assert.match(feedback.props.rel, /noopener/)
 })
@@ -357,6 +357,43 @@ test('new prompt action uses the primary action treatment', () => {
   assert.ok(button)
   assert.match(button.props.className, /primary/)
   assert.doesNotMatch(button.props.className, /new-action/)
+})
+
+test('settings renders the sync log with trigger reason and change summary', () => {
+  const { client } = loadClientWithRenderer()
+  const now = Date.now()
+  const tree = client.SettingsDialog({
+    state: {
+      settings: { autoSync: true, copyMode: 'content' },
+      backup: { configured: false, dir: '/Users/ada/.dsh/feishu-prompt-library/backups' },
+      lark: { installed: true, loggedIn: true },
+      remote: {
+        linked: true,
+        url: 'https://example.feishu.cn/base/example',
+        syncTotal: 12,
+        syncLog: [
+          { at: now, reason: 'prompt-save', ok: true, changed: true, created: 2, updated: 0 },
+          { at: now - 60000, reason: 'panel-open', ok: true, changed: false },
+          { at: now - 120000, reason: 'manual', ok: false, changed: false, error: 'boom' },
+        ],
+      },
+    },
+    onOpenBackup: async () => {},
+    onSync: async () => {},
+    onToast: () => {},
+    onClose: () => {},
+  })
+  const logText = textOf(nodeByClass(tree, 'pv-pro-synclog'))
+
+  assert.match(logText, /保存提示词/)
+  assert.match(logText, /有变化：远端新建 2/)
+  assert.match(logText, /打开面板/)
+  assert.match(logText, /无变化/)
+  assert.match(logText, /boom/)
+  assert.match(textOf(tree), /共 12 次同步/)
+  assert.equal(client.syncReasonLabel('category-rename'), '重命名分组')
+  assert.equal(client.syncChangeLabel({ ok: true, changed: true, removed: 1 }), '有变化：远端删除 1')
+  assert.equal(client.syncChangeLabel({ ok: true, changed: false }), '无变化')
 })
 
 test('settings can open the effective backup directory', async () => {

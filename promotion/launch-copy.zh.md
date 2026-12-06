@@ -21,10 +21,10 @@
 安装：
 
 ```bash
-dsh plugin --profile desktop add dsh-plugin-feishu-prompt-library
+dsh plugin --profile desktop add dsh-feishu-prompt-library
 ```
 
-GitHub：https://github.com/bytedd/dsh-plugin-feishu-prompt-library
+GitHub：https://github.com/bytedd/dsh-feishu-prompt-library
 
 刚发布，正在找第一批真实使用场景。如果你也在 DSH 里高频使用提示词，想请你看一下哪一步最别扭，尤其是搜索、链接整理和飞书同步这三块。
 
@@ -35,7 +35,7 @@ GitHub：https://github.com/bytedd/dsh-plugin-feishu-prompt-library
 网页、视频和图片链接也能整理成可编辑的提示词草稿。本地优先，离线可用。
 
 刚发布，想找 20 个真实使用 DSH + 提示词的人试试：
-https://github.com/bytedd/dsh-plugin-feishu-prompt-library
+https://github.com/bytedd/dsh-feishu-prompt-library
 
 ## 英文短版
 
@@ -44,4 +44,4 @@ I built a local-first prompt library inside DeepSeek Harness.
 Search with `Cmd/Ctrl + K`, copy straight back into the model without breaking formatting, and optionally mirror changes to Feishu or Lark Base. It can also turn article, video and image links into editable prompt drafts.
 
 Looking for the first 20 people using DSH and prompts to try it:
-https://github.com/bytedd/dsh-plugin-feishu-prompt-library
+https://github.com/bytedd/dsh-feishu-prompt-library

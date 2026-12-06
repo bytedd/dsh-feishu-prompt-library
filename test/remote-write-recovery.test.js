@@ -10,63 +10,60 @@ test('sync recreates a remote Base deleted after the record list succeeds', posi
   const dataDir = path.join(home, 'feishu-prompt-library')
   const fakeCli = path.join(home, 'fake-lark-cli')
   const logPath = path.join(dataDir, 'fake-cli.log')
+  const statePath = path.join(dataDir, 'remote-state.json')
   const previousHome = process.env.DSH_HOME
   const previousCli = process.env.FEISHU_PROMPT_LIBRARY_CLI
 
   process.env.DSH_HOME = home
   process.env.FEISHU_PROMPT_LIBRARY_CLI = fakeCli
   await mkdir(dataDir, { recursive: true })
-  await writeFile(fakeCli, `#!/bin/sh
-echo "$*" >> "${logPath}"
-case "$*" in
-  "--version")
-    echo "1.0.0"
-    exit 0
-    ;;
-  "auth status --json --verify")
-    echo '{"verified":true,"user":{"openId":"ou_test","userName":"Tester"}}'
-    exit 0
-    ;;
-  *"+table-list"*)
-    case "$*" in
-      *"--base-token bas_deleted"*)
-        echo '{"items":[{"table_id":"tbl_deleted","name":"未分类"}]}'
-        exit 0
-        ;;
-      *"--base-token bas_recreated"*)
-        echo '{"items":[{"table_id":"tbl_recreated","name":"未分类"}]}'
-        exit 0
-        ;;
-    esac
-    exit 1
-    ;;
-  *"+record-list"*)
-    : > "${dataDir}/remote.ndjson"
-    echo '{"ok":true,"records_count":0,"has_more":false}'
-    exit 0
-    ;;
-  *"+base-create"*)
-    echo '{"base_token":"bas_recreated","table_id":"tbl_recreated","url":"https://example.feishu.cn/base/bas_recreated?table=tbl_recreated"}'
-    exit 0
-    ;;
-  *"+record-batch-create"*)
-    case "$*" in
-      *"--base-token bas_deleted"*)
-        echo '{"ok":false,"error":{"code":1002,"message":"note has been deleted"}}'
-        exit 1
-        ;;
-      *"--base-token bas_recreated"*)
-        echo '{"record_id_list":["rec_recovered"]}'
-        exit 0
-        ;;
-    esac
-    exit 1
-    ;;
-  *)
-    echo '{}'
-    exit 0
-    ;;
-esac
+  await writeFile(statePath, '[]', 'utf8')
+  await writeFile(fakeCli, `#!${process.execPath}
+import fs from 'node:fs'
+const args = process.argv.slice(2)
+fs.appendFileSync(${JSON.stringify(logPath)}, args.join(' ') + '\\n')
+const cmd = args.join(' ')
+const argVal = (flag) => {
+  const idx = args.indexOf(flag)
+  return idx >= 0 ? args[idx + 1] : ''
+}
+const readState = () => JSON.parse(fs.readFileSync(${JSON.stringify(statePath)}, 'utf8'))
+const writeState = (rows) => fs.writeFileSync(${JSON.stringify(statePath)}, JSON.stringify(rows))
+
+if (cmd === '--version') {
+  console.log('1.0.0')
+} else if (cmd === 'auth status --json --verify') {
+  console.log('{"verified":true,"user":{"openId":"ou_test","userName":"Tester"}}')
+} else if (cmd.includes('+table-list')) {
+  const baseToken = argVal('--base-token')
+  const tableId = baseToken === 'bas_deleted' ? 'tbl_deleted' : 'tbl_recreated'
+  console.log(JSON.stringify({ items: [{ table_id: tableId, name: '未分类' }] }))
+} else if (cmd.includes('+record-list')) {
+  const tableId = argVal('--table-id')
+  const rows = readState().filter((r) => r.tableId === tableId)
+  fs.writeFileSync(${JSON.stringify(path.join(dataDir, 'remote.ndjson'))}, rows.map((r) => JSON.stringify({ record_id: r.record_id, fields: r.fields })).join('\\n') + (rows.length ? '\\n' : ''))
+  console.log(JSON.stringify({ ok: true, records_count: rows.length, has_more: false }))
+} else if (cmd.includes('+base-create')) {
+  console.log('{"base_token":"bas_recreated","table_id":"tbl_recreated","url":"https://example.feishu.cn/base/bas_recreated?table=tbl_recreated"}')
+} else if (cmd.includes('+record-batch-create')) {
+  if (argVal('--base-token') === 'bas_deleted') {
+    console.log('{"ok":false,"error":{"code":1002,"message":"note has been deleted"}}')
+    process.exit(1)
+  }
+  const tableId = argVal('--table-id')
+  const payload = JSON.parse(argVal('--json'))
+  const rows = readState()
+  const ids = []
+  for (const fields of payload.create_records || []) {
+    const id = 'rec_recovered'
+    rows.push({ tableId, record_id: id, fields })
+    ids.push(id)
+  }
+  writeState(rows)
+  console.log(JSON.stringify({ record_id_list: ids }))
+} else {
+  console.log('{}')
+}
 `, 'utf8')
   await chmod(fakeCli, 0o755)
   await writeFile(path.join(dataDir, 'store.json'), JSON.stringify({

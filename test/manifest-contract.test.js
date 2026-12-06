@@ -10,7 +10,7 @@ test('published package satisfies the DSH bundle and client contract', async () 
   const manifest = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'))
   const patch = await readFile(path.join(root, 'cordis.patch.yml'), 'utf8')
 
-  assert.equal(manifest.name, 'dsh-plugin-feishu-prompt-library')
+  assert.equal(manifest.name, 'dsh-feishu-prompt-library')
   assert.equal(manifest.type, 'module')
   assert.equal(manifest.dsh.manifestVersion, 1)
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml')

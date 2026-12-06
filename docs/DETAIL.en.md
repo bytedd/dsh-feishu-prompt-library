@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`dsh-plugin-feishu-prompt-library` is a DSH bundle that ships both a Host plugin and a Web Client plugin.
+`dsh-feishu-prompt-library` is a DSH bundle that ships both a Host plugin and a Web Client plugin.
 
 It contributes:
 
@@ -42,6 +42,8 @@ It owns the local store, serves the same-origin JSON API, detects `lark-cli`, ma
 The Client registers the sidebar entry and main page through DSH slots. It provides search, folder navigation, prompt cards, editing, copying, confirmed deletion, quick capture, import review, sync settings, and responsive desktop UI. Settings and feedback remain in the sidebar footer; feedback opens the repository's GitHub new-issue page in a new window.
 
 Automatic Feishu sync runs only while the Feishu Cloud Library panel is visible, the window is focused, and `autoSync` is enabled. Leaving, hiding, or unfocusing the panel clears its activity lease and cancels any delayed automatic sync.
+
+Each sync leaves a local record with its trigger, time, whether anything changed and the per-kind counts (plus the error when it failed). The newest 100 records are kept while the total count keeps growing, and the records stay in the local `store.json` instead of being uploaded.
 
 If the linked Feishu Base has been deleted, the Host creates a replacement Base, switches the saved remote target, and restores the local library into it.
 

@@ -10,72 +10,94 @@ test('renaming and deleting a category keeps its prompts and renames or removes 
   const dataDir = path.join(home, 'feishu-prompt-library')
   const fakeCli = path.join(home, 'fake-lark-cli')
   const logPath = path.join(dataDir, 'fake-cli.log')
-  const tableNamePath = path.join(dataDir, 'table-name')
+  const remoteStatePath = path.join(dataDir, 'remote-state.json')
   const previousHome = process.env.DSH_HOME
   const previousCli = process.env.FEISHU_PROMPT_LIBRARY_CLI
 
   process.env.DSH_HOME = home
   process.env.FEISHU_PROMPT_LIBRARY_CLI = fakeCli
   await mkdir(dataDir, { recursive: true })
-  await writeFile(tableNamePath, 'AI 出图', 'utf8')
-  await writeFile(fakeCli, `#!/bin/sh
-echo "$*" >> "${logPath}"
-case "$*" in
-  "--version")
-    echo "1.0.0"
-    ;;
-  "auth status --json --verify")
-    echo '{"verified":true,"user":{"openId":"ou_test","userName":"Tester"}}'
-    ;;
-  *"+table-list"*)
-    printf '{"items":[{"table_id":"tbl_ai","name":"%s"}' "$(cat "${tableNamePath}")"
-    if [ -f "${dataDir}/uncategorized-created" ]; then
-      printf ',{"table_id":"tbl_uncategorized","name":"未分类"}'
-    fi
-    printf ']}\\n'
-    ;;
-  *"+table-create"*)
-    case "$*" in
-      *"--name 未分类"*)
-        : > "${dataDir}/uncategorized-created"
-        echo '{"table_id":"tbl_uncategorized"}'
-        ;;
-      *)
-        echo '{}'
-        ;;
-    esac
-    ;;
-  *"+table-update"*)
-    case "$*" in
-      *"--name AI 设计"*) printf 'AI 设计' > "${tableNamePath}" ;;
-    esac
-    echo '{}'
-    ;;
-  *"+record-list"*)
-    case "$*" in
-      *"--table-id tbl_ai"*)
-        printf '%s\\n' '{"record_id":"rec_ai","fields":{"提示词ID":"pv_ai","标题":"AI 提示词","正文":"ai","分类":"AI 出图","标签":"","更新时间":"1","已删除":false}}' > "${dataDir}/remote.ndjson"
-        ;;
-      *)
-        : > "${dataDir}/remote.ndjson"
-        ;;
-    esac
-    count=$(awk 'NF { n += 1 } END { print n + 0 }' "${dataDir}/remote.ndjson")
-    printf '{"ok":true,"records_count":%s,"has_more":false}\\n' "$count"
-    ;;
-  *"+record-batch-create"*)
-    echo '{"record_id_list":["rec_moved"]}'
-    ;;
-  *"+record-batch-update"*)
-    echo '{}'
-    ;;
-  *"+table-delete"*)
-    echo '{}'
-    ;;
-  *)
-    echo '{}'
-    ;;
-esac
+  await writeFile(remoteStatePath, JSON.stringify({
+    tables: [{ table_id: 'tbl_ai', name: 'AI 出图' }],
+    records: [{
+      record_id: 'rec_ai',
+      tableId: 'tbl_ai',
+      fields: {
+        '提示词ID': 'pv_ai',
+        '标题': 'AI 提示词',
+        '正文': 'ai',
+        '分类': 'AI 出图',
+        '标签': '',
+        '更新时间': '1',
+        '已删除': false,
+      },
+    }],
+  }), 'utf8')
+  await writeFile(fakeCli, `#!/usr/bin/env node
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
+const args = process.argv.slice(2)
+const statePath = ${JSON.stringify(remoteStatePath)}
+const state = JSON.parse(readFileSync(statePath, 'utf8'))
+const argValue = (name) => args[args.indexOf(name) + 1]
+const save = () => writeFileSync(statePath, JSON.stringify(state))
+appendFileSync(${JSON.stringify(logPath)}, args.join(' ') + '\\n')
+if (args[0] === '--version') {
+  console.log('1.0.0')
+} else if (args[0] === 'auth') {
+  console.log('{"verified":true,"user":{"openId":"ou_test","userName":"Tester"}}')
+} else if (args.includes('+table-list')) {
+  console.log(JSON.stringify({ items: state.tables }))
+} else if (args.includes('+table-create')) {
+  const table = { table_id: 'tbl_uncategorized', name: argValue('--name') }
+  state.tables.push(table)
+  save()
+  console.log(JSON.stringify({ table_id: table.table_id }))
+} else if (args.includes('+table-update')) {
+  const table = state.tables.find((item) => item.table_id === argValue('--table-id'))
+  if (table) table.name = argValue('--name')
+  save()
+  console.log('{}')
+} else if (args.includes('+table-delete')) {
+  const tableId = argValue('--table-id')
+  state.tables = state.tables.filter((table) => table.table_id !== tableId)
+  state.records = state.records.filter((record) => record.tableId !== tableId)
+  save()
+  console.log('{}')
+} else if (args.includes('+record-list')) {
+  const tableId = argValue('--table-id')
+  const rows = state.records.filter((record) => record.tableId === tableId)
+  writeFileSync(${JSON.stringify(path.join(dataDir, 'remote.ndjson'))}, rows.map((record) => JSON.stringify({
+    record_id: record.record_id,
+    fields: record.fields,
+  })).join('\\n') + (rows.length ? '\\n' : ''))
+  console.log(JSON.stringify({ ok: true, records_count: rows.length, has_more: false }))
+} else if (args.includes('+record-batch-create')) {
+  const tableId = argValue('--table-id')
+  const payload = JSON.parse(argValue('--json'))
+  const ids = payload.create_records.map((fields) => {
+    const recordId = tableId === 'tbl_uncategorized' ? 'rec_moved' : 'rec_' + state.records.length
+    state.records.push({ record_id: recordId, tableId, fields })
+    return recordId
+  })
+  save()
+  console.log(JSON.stringify({ record_id_list: ids }))
+} else if (args.includes('+record-batch-update')) {
+  const tableId = argValue('--table-id')
+  const payload = JSON.parse(argValue('--json'))
+  for (const [recordId, fields] of Object.entries(payload.update_records)) {
+    const record = state.records.find((item) => item.record_id === recordId && item.tableId === tableId)
+    if (record) record.fields = { ...record.fields, ...fields }
+  }
+  save()
+  console.log('{}')
+} else if (args.includes('+record-delete')) {
+  const ids = args.flatMap((arg, index) => arg === '--record-id' ? [args[index + 1]] : [])
+  state.records = state.records.filter((record) => !ids.includes(record.record_id))
+  save()
+  console.log('{}')
+} else {
+  console.log('{}')
+}
 `, 'utf8')
   await chmod(fakeCli, 0o755)
 
