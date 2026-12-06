@@ -83,3 +83,21 @@ test('image analysis sends a base64 image content block', async () => {
 test('draft JSON parser fails clearly on repeated invalid output', async () => {
   assert.throws(() => parseDraftJson('not json'), /有效 JSON/)
 })
+
+test('image analysis does not crash when resolved text and LLM title are both empty', async () => {
+  const llm = fakeLlm(['{"title":"","categoryId":"","tags":[],"content":"请提取图中文字。"}'])
+
+  const draft = await analyzeImportSource({
+    source: {
+      kind: 'image',
+      value: '',
+      title: 'screenshot.png',
+      image: { data: 'iVBORw0KGgo=', mediaType: 'image/png' },
+    },
+    categories,
+    llm,
+  })
+
+  assert.equal(draft.title, 'screenshot.png')
+  assert.equal(draft.content, '请提取图中文字。')
+})
