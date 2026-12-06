@@ -1,10 +1,10 @@
 # Feishu Prompt Library
 
-[简体中文](README.md) | **English** | [npm](https://www.npmjs.com/package/dsh-plugin-feishu-prompt-library) | [Feedback](https://github.com/bytedd/dsh-plugin-feishu-prompt-library/issues)
+[简体中文](README.md) | **English** | [npm](https://www.npmjs.com/package/dsh-feishu-prompt-library) | [Feedback](https://github.com/bytedd/dsh-feishu-prompt-library/issues)
 
-[![npm version](https://img.shields.io/npm/v/dsh-plugin-feishu-prompt-library.svg)](https://www.npmjs.com/package/dsh-plugin-feishu-prompt-library)
-[![CI](https://github.com/bytedd/dsh-plugin-feishu-prompt-library/actions/workflows/ci.yml/badge.svg)](https://github.com/bytedd/dsh-plugin-feishu-prompt-library/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/bytedd/dsh-plugin-feishu-prompt-library.svg)](LICENSE)
+[![npm version](https://img.shields.io/npm/v/dsh-feishu-prompt-library.svg)](https://www.npmjs.com/package/dsh-feishu-prompt-library)
+[![CI](https://github.com/bytedd/dsh-feishu-prompt-library/actions/workflows/ci.yml/badge.svg)](https://github.com/bytedd/dsh-feishu-prompt-library/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/bytedd/dsh-feishu-prompt-library.svg)](LICENSE)
 
 A local-first prompt library for DeepSeek Harness (DSH). Search, copy and edit prompts without leaving your AI workspace, then sync changes to Feishu Base, also known internationally as Lark Base.
 
@@ -31,13 +31,13 @@ macOS:
 ```bash
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" \
   plugin --profile desktop \
-  add dsh-plugin-feishu-prompt-library
+  add dsh-feishu-prompt-library
 ```
 
 Linux and Windows:
 
 ```bash
-dsh plugin --profile desktop add dsh-plugin-feishu-prompt-library
+dsh plugin --profile desktop add dsh-feishu-prompt-library
 ```
 
 ### 2. Restart DSH
@@ -88,7 +88,8 @@ You are a senior code reviewer...
 2. Open the plugin settings.
 3. Link an existing Base URL or create a new sync Base.
 
-Each local folder maps to a Feishu Base table. Records are matched by a stable prompt ID, and the newer `updatedAt` value wins. The plugin supports pagination, batching, deleted-table recovery and recovery from a removed Base.
+Each local folder maps to a Feishu Base table.
+Every sync leaves a local record — finish time, trigger (panel opened, prompt saved or deleted, category change, manual sync, link or create Base), whether anything changed with per-kind counts, and the error message on failure. The newest 100 records are kept and shown under Settings → Sync log; the overall sync count keeps growing past that limit. Records are matched by a stable prompt ID, and the newer `updatedAt` value wins. The plugin supports pagination, batching, deleted-table recovery and recovery from a removed Base.
 
 ```bash
 npm install -g @larksuite/cli
@@ -114,7 +115,7 @@ npm run check
 npm pack --dry-run
 ```
 
-See the [Chinese README](README.md), [technical overview](docs/DETAIL.en.md) and [GitHub Issues](https://github.com/bytedd/dsh-plugin-feishu-prompt-library/issues).
+See the [Chinese README](README.md), [technical overview](docs/DETAIL.en.md) and [GitHub Issues](https://github.com/bytedd/dsh-feishu-prompt-library/issues).
 
 ## License
 

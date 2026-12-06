@@ -2,4 +2,4 @@
 # the dsh.client declaration makes the web app load its ./client bundle.
 - insert:
     - id: feishu-prompt-library
-      name: dsh-plugin-feishu-prompt-library
+      name: dsh-feishu-prompt-library

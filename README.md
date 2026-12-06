@@ -1,10 +1,10 @@
 # 飞书云词库
 
-[简体中文](README.md) | [English](README.en.md) | [npm](https://www.npmjs.com/package/dsh-plugin-feishu-prompt-library) | [反馈](https://github.com/bytedd/dsh-plugin-feishu-prompt-library/issues)
+[简体中文](README.md) | [English](README.en.md) | [npm](https://www.npmjs.com/package/dsh-feishu-prompt-library) | [反馈](https://github.com/bytedd/dsh-feishu-prompt-library/issues)
 
-[![npm version](https://img.shields.io/npm/v/dsh-plugin-feishu-prompt-library.svg)](https://www.npmjs.com/package/dsh-plugin-feishu-prompt-library)
-[![CI](https://github.com/bytedd/dsh-plugin-feishu-prompt-library/actions/workflows/ci.yml/badge.svg)](https://github.com/bytedd/dsh-plugin-feishu-prompt-library/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/bytedd/dsh-plugin-feishu-prompt-library.svg)](LICENSE)
+[![npm version](https://img.shields.io/npm/v/dsh-feishu-prompt-library.svg)](https://www.npmjs.com/package/dsh-feishu-prompt-library)
+[![CI](https://github.com/bytedd/dsh-feishu-prompt-library/actions/workflows/ci.yml/badge.svg)](https://github.com/bytedd/dsh-feishu-prompt-library/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/bytedd/dsh-feishu-prompt-library.svg)](LICENSE)
 
 **在 DSH 里像搜索代码一样搜索提示词：直接复制回模型，修改后自动同步飞书/Lark 多维表格。**
 
@@ -19,13 +19,13 @@
 1. 安装插件：
 
 ```bash
-dsh plugin --profile desktop add dsh-plugin-feishu-prompt-library
+dsh plugin --profile desktop add dsh-feishu-prompt-library
 ```
 
 2. 完全退出并重新打开 DSH。
 3. 点击左侧栏「飞书云词库」。不配置飞书也能直接使用本地词库。
 
-macOS 如果找不到 `dsh`，请使用[完整安装命令](#macos)；更新时把包名换成 `dsh-plugin-feishu-prompt-library@latest`。
+macOS 如果找不到 `dsh`，请使用[完整安装命令](#macos)；更新时把包名换成 `dsh-feishu-prompt-library@latest`。
 
 ## 三个最常用的场景
 
@@ -99,7 +99,7 @@ macOS 如果找不到 `dsh`，请使用[完整安装命令](#macos)；更新时�
 
 ### 从 npm 安装（推荐）
 
-`dsh-plugin-feishu-prompt-library` 已发布到 [npm](https://www.npmjs.com/package/dsh-plugin-feishu-prompt-library)。安装前请确认 DSH 和 Node.js 满足下方[环境要求](#环境要求)。飞书同步需要额外安装 `lark-cli`，但本地词库功能不依赖它。
+`dsh-feishu-prompt-library` 已发布到 [npm](https://www.npmjs.com/package/dsh-feishu-prompt-library)。安装前请确认 DSH 和 Node.js 满足下方[环境要求](#环境要求)。飞书同步需要额外安装 `lark-cli`，但本地词库功能不依赖它。
 
 #### 1. 安装插件
 
@@ -112,19 +112,19 @@ macOS：
 ```bash
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" \
   plugin --profile desktop \
-  add dsh-plugin-feishu-prompt-library
+  add dsh-feishu-prompt-library
 ```
 
 Linux：
 
 ```bash
-dsh plugin --profile desktop add dsh-plugin-feishu-prompt-library
+dsh plugin --profile desktop add dsh-feishu-prompt-library
 ```
 
 Windows PowerShell：
 
 ```powershell
-dsh plugin --profile desktop add dsh-plugin-feishu-prompt-library
+dsh plugin --profile desktop add dsh-feishu-prompt-library
 ```
 
 如果系统提示找不到 `dsh`，macOS 请使用上面的完整路径；Linux 和 Windows 请确认 DSH CLI 已加入 `PATH`。
@@ -144,7 +144,7 @@ dsh plugin --profile desktop add dsh-plugin-feishu-prompt-library
 项目发布新版本后，执行：
 
 ```bash
-dsh plugin --profile desktop add dsh-plugin-feishu-prompt-library@latest
+dsh plugin --profile desktop add dsh-feishu-prompt-library@latest
 ```
 
 然后完全退出并重新打开 DSH。
@@ -152,7 +152,7 @@ dsh plugin --profile desktop add dsh-plugin-feishu-prompt-library@latest
 #### 卸载插件
 
 ```bash
-dsh plugin --profile desktop remove dsh-plugin-feishu-prompt-library
+dsh plugin --profile desktop remove dsh-feishu-prompt-library
 ```
 
 卸载插件不会删除 `~/.dsh/feishu-prompt-library/` 中的本地词库和备份。
@@ -166,20 +166,20 @@ macOS：
 ```bash
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" \
   plugin --profile desktop \
-  add link:/absolute/path/to/dsh-plugin-feishu-prompt-library
+  add link:/absolute/path/to/dsh-feishu-prompt-library
 ```
 
 Linux：
 
 ```bash
 dsh plugin --profile desktop \
-  add link:/absolute/path/to/dsh-plugin-feishu-prompt-library
+  add link:/absolute/path/to/dsh-feishu-prompt-library
 ```
 
 Windows PowerShell：
 
 ```powershell
-dsh plugin --profile desktop add "link:C:\absolute\path\to\dsh-plugin-feishu-prompt-library"
+dsh plugin --profile desktop add "link:C:\absolute\path\to\dsh-feishu-prompt-library"
 ```
 
 安装后重启 DSH，左侧栏会出现「飞书云词库」。
@@ -274,6 +274,7 @@ Windows：
 - 如果只有某个目录的数据表被删除，会自动重建该目录表并从本地恢复提示词，不会删除本地目录内容。
 - 远端记录会分页读取到 `has_more=false`；分页信息、数据版本或 NDJSON 内容不完整时会中止同步，不执行删除推断。
 - 如果整个远程飞书 Base 已被删除，下次打开插件会自动新建 Base、切换同步目标，并把本地词库全量写入新 Base。
+- 每次同步都会在本地留一条记录：完成时间、触发原因（打开面板、保存/删除提示词、分组操作、手动同步、关联或新建多维表格）、是否有变化以及新建/更新/删除的条数，失败时还会记录错误信息。最多保留最近 100 条，可在「设置 → 同步记录」查看；累计同步次数不受该上限影响。
 - 创建和更新会按 200 条一批执行，超过 200 条也不会静默遗漏。
 - pending 导入草稿只保存在内存中，用户确认前不落盘，也不触发飞书同步。
 
@@ -300,7 +301,7 @@ Windows：
 
 | 项目 | 声明 |
 |---|---|
-| npm 包 | `dsh-plugin-feishu-prompt-library` |
+| npm 包 | `dsh-feishu-prompt-library` |
 | DSH Bundle | `dsh.bundle.patch = ./cordis.patch.yml` |
 | Manifest | `dsh.manifestVersion = 1` |
 | Host 插件 | `lib/index.js`，导出 `name`、`inject`、`apply` |
@@ -343,7 +344,7 @@ node --test test/responsive-layout.test.js
 目录结构：
 
 ```text
-dsh-plugin-feishu-prompt-library/
+dsh-feishu-prompt-library/
 ├── lib/index.js              # Host：本地存储、CLI、飞书 Base API
 ├── lib/client.js             # Web：React 页面与交互
 ├── lib/import-*.js           # 智能导入：草稿、数据源与模型整理
