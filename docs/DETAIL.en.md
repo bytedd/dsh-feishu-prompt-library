@@ -51,7 +51,7 @@ The Host keeps three timestamped backup files at most, restores the newest valid
 
 ## Compatibility
 
-- DSH `>= 0.2.2-rc.1`
+- DSH `>= 0.3.0-rc.1`
 - Node.js `^22.19.0 || >=24.0.0`
 - macOS, Windows, and Linux, including opening backup directories in Finder, Explorer, and the Linux default file manager
 - Optional `@larksuite/cli`

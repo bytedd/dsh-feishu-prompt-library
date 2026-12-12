@@ -122,7 +122,7 @@ lark-cli auth login --recommend
 
 ## Requirements
 
-- DSH `>= 0.2.2-rc.1`
+- DSH `>= 0.3.0-rc.1`
 - Node.js `^22.19.0 || >=24.0.0`
 - macOS, Linux or Windows
 - `lark-cli` only when Feishu/Lark sync is enabled

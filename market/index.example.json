@@ -17,13 +17,13 @@
       },
       "versions": [
         {
-          "version": "1.2.3",
+          "version": "2.0.0",
           "publishTimestamp": 1796016000,
           "source": {
             "type": "npm"
           },
           "engines": {
-            "dsh": ">=0.2.2-rc.1"
+            "dsh": ">=0.3.0-rc.1"
           }
         }
       ]

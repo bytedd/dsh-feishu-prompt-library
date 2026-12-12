@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { requestIsSameOrigin, requestRejectionFor, serveNode } from '../lib/index.js'
+import {
+  apply,
+  requestIsSameOrigin,
+  requestPeerRejectionFor,
+  serveNode,
+} from '../lib/index.js'
 
 test('mutating API requests require an explicit same-origin Origin header', () => {
   assert.equal(requestIsSameOrigin(new Request('http://127.0.0.1:3100/api', {
@@ -31,25 +36,25 @@ test('mutating API requests require an explicit same-origin Origin header', () =
   })), true)
 })
 
-test('host API authentication fails closed and preserves the connection receiver', () => {
-  const request = {}
-  assert.equal(requestRejectionFor({
-    expectedReceiver: 'connection',
-    requestRejection(current) {
-      assert.equal(this.expectedReceiver, 'connection')
-      assert.equal(current, request)
-      return 401
-    },
-  }, request), 401)
-  assert.equal(requestRejectionFor({
-    requestRejection() {
-      throw new Error('auth unavailable')
-    },
-  }, request), 403)
-  assert.equal(requestRejectionFor(null, request), 403)
+test('host API requires a live owner Peer supplied by WebServer admission', () => {
+  const live = new AbortController()
+  assert.equal(requestPeerRejectionFor(undefined), 503)
+  assert.equal(requestPeerRejectionFor({
+    principal: { kind: 'owner' },
+    signal: live.signal,
+  }), undefined)
+  assert.equal(requestPeerRejectionFor({
+    principal: { kind: 'remote' },
+    signal: live.signal,
+  }), 403)
+  live.abort()
+  assert.equal(requestPeerRejectionFor({
+    principal: { kind: 'owner' },
+    signal: live.signal,
+  }), 401)
 })
 
-test('host API route rejects an unauthenticated request before reading its body', async () => {
+test('host API route rejects a request without an admitted Peer before reading its body', async () => {
   const request = {
     method: 'POST',
     url: '/feishu-prompt-library/api/prompt',
@@ -69,8 +74,39 @@ test('host API route rejects an unauthenticated request before reading its body'
     },
   }
 
-  await serveNode(request, response, { requestRejection: () => 401 })
+  await serveNode(request, response)
 
-  assert.equal(response.status, 401)
-  assert.equal(response.body, 'unauthorized')
+  assert.equal(response.status, 503)
+  assert.equal(response.body, 'authentication unavailable')
+})
+
+test('host API route relies on WebServer required admission and forwards its Peer', () => {
+  const injections = []
+  apply({
+    inject(names, callback) {
+      injections.push({ names, callback })
+    },
+  }, {})
+
+  const webServerInjection = injections.find(({ names }) => names.join(',') === 'webServer')
+  assert.ok(webServerInjection)
+
+  let route
+  webServerInjection.callback({
+    webServer: {
+      register(registered) {
+        route = registered
+        return () => {}
+      },
+    },
+    effect(register) {
+      const dispose = register()
+      assert.equal(typeof dispose, 'function')
+      return () => {}
+    },
+  })
+
+  assert.equal(route.kind, 'prefix')
+  assert.equal(route.path, '/feishu-prompt-library/api')
+  assert.equal(route.auth, 'required')
 })

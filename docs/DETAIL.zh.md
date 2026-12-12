@@ -38,7 +38,7 @@ export function apply(ctx, config)
 Host 负责：
 
 - 读取和原子写入 `~/.dsh/feishu-prompt-library/store.json`。
-- 注册 `/feishu-prompt-library/api` 同源 JSON API。
+- 注册 `/feishu-prompt-library/api` 同源 JSON API；路由使用 DSH WebServer 的 `required` 准入，并只接受宿主传入的 owner Peer。
 - 检测 `lark-cli`、登录状态和飞书 Base 链接。
 - 关联已有 Base，或创建并切换到新的 Base。
 - 拉取、创建、更新和删除远程记录。
@@ -83,7 +83,7 @@ Client 向 DSH 注册：
 
 ## 兼容性
 
-- DSH `>= 0.2.2-rc.1`
+- DSH `>= 0.3.0-rc.1`
 - Node.js `^22.19.0 || >=24.0.0`
 - macOS、Windows、Linux；备份目录可分别在访达、资源管理器和 Linux 默认文件管理器中打开
 - 可选的 `@larksuite/cli`

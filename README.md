@@ -186,7 +186,7 @@ dsh plugin --profile desktop add "link:C:\absolute\path\to\dsh-feishu-prompt-lib
 
 ### 环境要求
 
-- DSH `>= 0.2.2-rc.1`
+- DSH `>= 0.3.0-rc.1`
 - Node.js `^22.19.0 || >=24.0.0`
 - 飞书同步需要 `lark-cli`，并支持 `base` 命令
 
