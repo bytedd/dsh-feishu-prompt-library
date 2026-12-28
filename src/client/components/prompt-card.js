@@ -1,10 +1,10 @@
 function PromptCardMenu(props) {
   var prompt = props.prompt
 
-  return h('div', { className: 'pv-pro-cardmenu' },
-    h('button', { type: 'button', onClick: () => { props.onClose(); props.onEdit(prompt) } }, h(Icon, { name: 'edit', size: 12 }), '编辑提示词'),
-    h('div', { className: 'pv-pro-menudivider' }),
-    h('button', { type: 'button', className: 'danger', onClick: () => { props.onClose(); props.onDelete(prompt) } }, h(Icon, { name: 'trash', size: 12 }), '删除提示词'))
+  return h('div', { className: 'pv-pro-cardmenu', role: 'menu' },
+    h('button', { type: 'button', role: 'menuitem', onClick: () => { props.onClose(); props.onEdit(prompt) } }, h(Icon, { name: 'edit', size: 12 }), '编辑提示词'),
+    h('div', { className: 'pv-pro-menudivider', role: 'separator' }),
+    h('button', { type: 'button', role: 'menuitem', className: 'danger', onClick: () => { props.onClose(); props.onDelete(prompt) } }, h(Icon, { name: 'trash', size: 12 }), '删除提示词'))
 }
 
 function PromptCard(props) {
@@ -31,9 +31,12 @@ function PromptCard(props) {
   }, [menu])
 
   return h('article', {
-    className: 'pv-pro-card',
+    className: 'pv-pro-card' + (menu ? ' open' : ''),
     ref: ref,
-    onDoubleClick: () => props.onEdit(prompt),
+    onDoubleClick: (event) => {
+      if (event && event.target && event.target.closest && event.target.closest('button')) return
+      props.onEdit(prompt)
+    },
     title: '双击编辑',
   },
   h('div', { className: 'pv-pro-cardtop' },
@@ -46,7 +49,7 @@ function PromptCard(props) {
     h('span', { className: 'pv-pro-cardmeta' }, h(Icon, { name: 'clock', size: 10 }), relativeTime(prompt.updatedAt))),
   h('div', { className: 'pv-pro-cardactions' },
     h('button', { type: 'button', className: 'pv-pro-cardaction copy', onClick: () => props.onCopy(prompt) }, h(Icon, { name: 'copy', size: 12 }), h('span', null, '复制')),
-    h('button', { type: 'button', className: 'pv-pro-cardaction more', title: '更多操作', 'aria-label': '更多操作', onClick: () => setMenu(!menu) }, '⋯'),
+    h('button', { type: 'button', className: 'pv-pro-cardaction more', title: '更多操作', 'aria-label': '更多操作', 'aria-haspopup': 'menu', 'aria-expanded': menu ? 'true' : 'false', onClick: () => setMenu(!menu) }, '⋯'),
     menu ? h(PromptCardMenu, {
       prompt: prompt,
       onEdit: props.onEdit,
@@ -77,6 +80,7 @@ function QuickCapture(props) {
   var generatingHook = useState(false)
   var generating = generatingHook[0]
   var setGenerating = generatingHook[1]
+  var busyRef = useRef(false)
   var ref = useRef(null)
   var contentRef = useRef(null)
 
@@ -111,13 +115,14 @@ function QuickCapture(props) {
 
   async function submit(event) {
     if (event) event.preventDefault()
-    if (busy) return
+    if (busyRef.current) return
     if (!String(content || '').trim()) {
       openCapture()
       props.onToast('先输入提示词正文')
       return
     }
     var payload = buildPromptPayload({ title: title, content: content, categoryId: categoryId, tags: tags })
+    busyRef.current = true
     setBusy(true)
     try {
       if (!payload.title) {
@@ -142,6 +147,7 @@ function QuickCapture(props) {
     } catch (error) {
       props.onToast('保存失败：' + error.message)
     } finally {
+      busyRef.current = false
       setBusy(false)
     }
   }

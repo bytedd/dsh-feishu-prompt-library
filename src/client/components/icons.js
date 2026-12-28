@@ -27,10 +27,33 @@ function Icon(props) {
     children = [h('path', { key: 'p', d: 'm6 6 12 12M18 6 6 18' })]
   } else if (name === 'chevron') {
     children = [h('path', { key: 'p', d: 'm7 10 5 5 5-5' })]
+  } else if (name === 'chevrons') {
+    children = [h('path', { key: 'a', d: 'm8 9 4-4 4 4' }), h('path', { key: 'b', d: 'm8 15 4 4 4-4' })]
   } else if (name === 'check') {
     children = [h('path', { key: 'p', d: 'm5 12 4 4L19 6' })]
   } else if (name === 'warning') {
     children = [h('path', { key: 'a', d: 'M12 4 3.5 19h17L12 4Z' }), h('path', { key: 'b', d: 'M12 9v4M12 16.5h.01' })]
+  } else if (name === 'grid') {
+    children = [
+      h('rect', { key: 'a', x: 4, y: 4, width: 6.5, height: 6.5, rx: 1.5 }),
+      h('rect', { key: 'b', x: 13.5, y: 4, width: 6.5, height: 6.5, rx: 1.5 }),
+      h('rect', { key: 'c', x: 4, y: 13.5, width: 6.5, height: 6.5, rx: 1.5 }),
+      h('rect', { key: 'd', x: 13.5, y: 13.5, width: 6.5, height: 6.5, rx: 1.5 }),
+    ]
+  } else if (name === 'note') {
+    children = [
+      h('path', { key: 'a', d: 'M6 4h9.5L19 7.5V20H6V4Z' }),
+      h('path', { key: 'b', d: 'M15 4v4h4M9 11h6M9 15h4' }),
+    ]
+  } else if (name === 'pin') {
+    children = [
+      h('path', { key: 'a', d: 'M15 4.5 19.5 9l-3 3 .5 3.5-2.5-2.5L10 17.5 6.5 14l4.5-4.5L8.5 7 12 7.5l3-3Z' }),
+      h('path', { key: 'b', d: 'm9.5 14.5-4.5 4.5' }),
+    ]
+  } else if (name === 'promote') {
+    children = [
+      h('path', { key: 'a', d: 'M7 17 17 7M9 7h8v8' }),
+    ]
   } else {
     children = [h('path', { key: 'p', d: 'M7 6.5h10M7 11.5h7M7 16.5h4' })]
   }

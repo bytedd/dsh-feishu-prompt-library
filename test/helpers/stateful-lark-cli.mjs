@@ -163,5 +163,37 @@ if (argv.includes('+record-delete')) {
   process.exit(0)
 }
 
+const DEFAULT_FIELD_NAMES = ['标题', '正文', '分类', '标签', '提示词ID', '更新时间', '已删除']
+
+function fieldsOf(tableId) {
+  if (!state.fields || typeof state.fields !== 'object') state.fields = {}
+  if (!Array.isArray(state.fields[tableId])) {
+    const table = state.tables.find((item) => item.table_id === tableId)
+    const names = table && table.name === '使用手记'
+      ? [...DEFAULT_FIELD_NAMES, '置顶']
+      : [...DEFAULT_FIELD_NAMES]
+    state.fields[tableId] = names.map((field_name) => ({ field_name }))
+  }
+  return state.fields[tableId]
+}
+
+if (argv.includes('+field-list')) {
+  const tableId = tableIdOrFail()
+  out({ items: fieldsOf(tableId) })
+  process.exit(0)
+}
+
+if (argv.includes('+field-create')) {
+  const tableId = tableIdOrFail()
+  const name = option('--name') || ''
+  const fields = fieldsOf(tableId)
+  if (name && !fields.some((f) => f.field_name === name)) {
+    fields.push({ field_name: name })
+    save()
+  }
+  out({ ok: true, field_name: name })
+  process.exit(0)
+}
+
 out({ ok: true })
 `

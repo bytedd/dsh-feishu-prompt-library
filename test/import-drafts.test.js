@@ -59,7 +59,7 @@ test('registered commands stage exact and fuzzy imports', () => {
     },
   })
 
-  assert.deepEqual(Array.from(definitions.keys()), ['save-prompt', 'organize-prompt'])
+  assert.deepEqual(Array.from(definitions.keys()), ['save-prompt', 'organize-prompt', 'save-note'])
   const exactResult = definitions.get('save-prompt').handler({
     rawInput: '标题：精确模板\n分组：研发效率\n---\n原样正文',
   })

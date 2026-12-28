@@ -19,7 +19,29 @@ function SettingsDialog(props) {
   var backupDirHook = useState((state.backup && state.backup.dir) || '')
   var backupDir = backupDirHook[0]
   var setBackupDir = backupDirHook[1]
+  var snapshotsHook = useState(Array.isArray(props.initialSnapshots) ? props.initialSnapshots : [])
+  var snapshots = snapshotsHook[0]
+  var setSnapshots = snapshotsHook[1]
+  var snapshotsLoadingHook = useState(false)
+  var snapshotsLoading = snapshotsLoadingHook[0]
+  var setSnapshotsLoading = snapshotsLoadingHook[1]
+  var restoreTargetHook = useState(null)
+  var restoreTarget = restoreTargetHook[0]
+  var setRestoreTarget = restoreTargetHook[1]
   var dialogRef = useDialogFocus()
+
+  async function loadSnapshots() {
+    if (typeof props.onListBackups !== 'function') return
+    setSnapshotsLoading(true)
+    try {
+      var result = await props.onListBackups()
+      if (result && Array.isArray(result.snapshots)) setSnapshots(result.snapshots)
+    } catch (_) {
+      /* Snapshot listing is best-effort inside settings. */
+    } finally {
+      setSnapshotsLoading(false)
+    }
+  }
 
   async function run(kind, operation) {
     setBusy(kind)
@@ -41,12 +63,16 @@ function SettingsDialog(props) {
   }, [state.backup && state.backup.dir])
 
   useEffect(() => {
+    loadSnapshots()
+  }, [state.backup && state.backup.dir])
+
+  useEffect(() => {
     function onKey(event) {
-      if (event.key === 'Escape' && !confirmNew && !linkChoice) props.onClose()
+      if (event.key === 'Escape' && !confirmNew && !linkChoice && !restoreTarget) props.onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [confirmNew, linkChoice])
+  }, [confirmNew, linkChoice, restoreTarget])
 
   // 关联前先只读探查远端：拿到本地/远端条数，以及「用远端覆盖本地」是否可用。
   async function requestLink() {
@@ -136,6 +162,33 @@ function SettingsDialog(props) {
             ? h('div', { className: 'pv-pro-hint' }, '共 ' + (Number(remote.syncTotal) || 0) + ' 次同步 · 本地保留 ' + syncEntries.length + ' 条（上限 100）')
             : null),
         h('section', { className: 'pv-pro-section' },
+          h('div', { className: 'pv-pro-sectionhead' },
+            h('div', { className: 'pv-pro-sectiontitle' }, '灾备快照'),
+            h('button', {
+              type: 'button',
+              className: 'pv-pro-btn text pv-pro-snaprefresh',
+              disabled: snapshotsLoading || busy === 'restore',
+              onClick: loadSnapshots,
+            }, snapshotsLoading ? '刷新中…' : '刷新')),
+          h('div', { className: 'pv-pro-hint' }, '发生覆盖或批量删除前自动保留快照，本地与远端各最多滚动保存 3 份。恢复仅覆盖本地，不会自动推送到飞书。'),
+          snapshots.length === 0
+            ? h('div', { className: 'pv-pro-hint' }, snapshotsLoading ? '正在加载快照…' : '暂无灾备快照。')
+            : h('div', { className: 'pv-pro-snaplist', role: 'list' }, snapshots.map(function (snap) {
+              var isRemote = snap.kind === 'remote'
+              var countText = (Number(snap.promptCount) || 0) + ' 条提示词'
+                + (Number(snap.noteCount) > 0 ? ' · ' + Number(snap.noteCount) + ' 条手记' : '')
+              return h('div', { key: snap.id, className: 'pv-pro-snaprow', role: 'listitem' },
+                h('span', { className: 'pv-pro-snapbadge' + (isRemote ? ' remote' : ' local') }, isRemote ? '远端覆盖前' : '本地覆盖前'),
+                h('span', { className: 'pv-pro-snaptime', title: new Date(Number(snap.createdAt)).toLocaleString() }, formatSyncTime(snap.createdAt)),
+                h('span', { className: 'pv-pro-snapcount' }, countText),
+                h('button', {
+                  type: 'button',
+                  className: 'pv-pro-btn secondary pv-pro-snapbtn',
+                  disabled: busy === 'restore' || typeof props.onRestoreBackup !== 'function',
+                  onClick: () => setRestoreTarget(snap),
+                }, '恢复到本地'))
+            }))),
+        h('section', { className: 'pv-pro-section' },
           h('div', { className: 'pv-pro-sectiontitle' }, '偏好'),
           h('label', { className: 'pv-pro-check' },
             h('input', { type: 'checkbox', checked: Boolean(state.settings.autoSync), onChange: (event) => props.onSettings({ autoSync: event.target.checked }) }),
@@ -184,7 +237,7 @@ function SettingsDialog(props) {
                   props.onToast('已恢复默认备份目录')
                 }),
               }, '恢复默认'),
-              h('span', { className: 'pv-pro-hint' }, '最多保留 3 份按时间命名的备份'))),
+              h('span', { className: 'pv-pro-hint' }, '常规备份与灾备快照各最多保留 3 份'))),
           h('div', { className: 'pv-pro-hint' }, '数据位置：~/.dsh/feishu-prompt-library/store.json'))),
     linkChoice ? h(LinkModeDialog, {
       info: linkChoice.info,
@@ -203,6 +256,25 @@ function SettingsDialog(props) {
         setConfirmNew(false)
         run('create', props.onCreate)
       },
+    }) : null,
+    restoreTarget ? h(ConfirmDialog, {
+      title: '恢复这份快照到本地？',
+      description: '将用这份' + (restoreTarget.kind === 'remote' ? '远端覆盖前' : '本地覆盖前') + '快照（'
+        + (Number(restoreTarget.promptCount) || 0) + ' 条提示词'
+        + (Number(restoreTarget.noteCount) > 0 ? '、' + Number(restoreTarget.noteCount) + ' 条使用手记' : '')
+        + '）替换当前本地词库。恢复前会自动备份当前本地数据，且不会自动推送到飞书，确认无误后再点击「立即同步」。',
+      confirmLabel: '确认恢复',
+      danger: true,
+      busy: busy === 'restore',
+      onCancel: () => setRestoreTarget(null),
+      onConfirm: () => {
+        var target = restoreTarget
+        setRestoreTarget(null)
+        run('restore', async () => {
+          await props.onRestoreBackup(target.id)
+          await loadSnapshots()
+        })
+      },
     }) : null))
 }
 
@@ -220,7 +292,10 @@ function LinkModeDialog(props) {
   var readable = info.ok !== false && info.readable !== false
   var localKnown = typeof info.localCount === 'number'
   var localCount = Number(info.localCount) || 0
+  var localNoteCount = Number(info.localNoteCount) || 0
   var remoteCount = Number(info.remoteCount) || 0
+  var remoteNoteCount = Number(info.remoteNoteCount) || 0
+  var hasNotes = localNoteCount > 0 || remoteNoteCount > 0
   var canOverwrite = Boolean(readable && info.overwriteAvailable)
   var blockedReason = !readable
     ? (info.message || '远端读取失败')
@@ -235,10 +310,10 @@ function LinkModeDialog(props) {
       h('h2', { id: 'pv-pro-linkmode-title' }, '关联这张多维表格？'),
       h('div', { className: 'pv-pro-linkmode-counts' },
         h('div', { className: 'pv-pro-linkmode-count' },
-          h('b', null, localKnown ? localCount + ' 条' : '未知'),
+          h('b', null, localKnown ? (localCount + ' 条' + (hasNotes ? ' · 手记 ' + localNoteCount + ' 条' : '')) : '未知'),
           h('span', null, '本地词库')),
         h('div', { className: 'pv-pro-linkmode-count' },
-          h('b', null, readable ? remoteCount + ' 条' : '读取失败'),
+          h('b', null, readable ? (remoteCount + ' 条' + (hasNotes ? ' · 手记 ' + remoteNoteCount + ' 条' : '')) : '读取失败'),
           h('span', null, readable ? '远端词库（' + (Number(info.tableCount) || 0) + ' 张数据表）' : '远端词库'))),
       h('div', { className: 'pv-pro-linkmode-option' },
         h('strong', null, '合并'),

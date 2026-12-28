@@ -37,6 +37,46 @@ function buildPromptPayload(input) {
   }
 }
 
+var INLINE_TAG_IGNORE = {
+  include: true, define: true, ifdef: true, ifndef: true, endif: true,
+  pragma: true, undef: true, if: true, else: true, elif: true,
+}
+
+function extractInlineTags(text) {
+  var raw = String(text || '')
+  var found = []
+  var cleaned = raw
+    .split('\n')
+    .map(function (line) {
+      return line.replace(/(^|[ \t])#([a-zA-Z\u4e00-\u9fff][a-zA-Z0-9\u4e00-\u9fff_-]{0,23})(?=$|[ \t,，、;；])/g, function (match, lead, tag) {
+        var lower = tag.toLowerCase()
+        if (INLINE_TAG_IGNORE[lower]) return match
+        if (/^(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/.test(lower)) return match
+        found.push(tag)
+        return lead
+      }).replace(/[ \t]{2,}/g, ' ').trimEnd()
+    })
+    .join('\n')
+    .trim()
+  return {
+    content: cleaned || raw.trim(),
+    tags: buildTags(found),
+  }
+}
+
+function buildNotePayload(input) {
+  var source = input || {}
+  var rawContent = source.content === null || source.content === undefined ? '' : String(source.content)
+  return {
+    id: source.id || '',
+    title: String(source.title || '').trim().slice(0, 80),
+    content: rawContent,
+    categoryId: String(source.categoryId || ''),
+    tags: buildTags(source.tags),
+    pinned: Boolean(source.pinned),
+  }
+}
+
 function buildTags(value) {
   var raw = Array.isArray(value)
     ? value.filter((item) => item !== null && item !== undefined).map((item) => String(item).trim())
@@ -182,6 +222,11 @@ var SYNC_REASON_LABELS = {
   'panel-open': '打开面板',
   'prompt-save': '保存提示词',
   'prompt-delete': '删除提示词',
+  'note-save': '保存使用手记',
+  'note-delete': '删除使用手记',
+  'note-category-create': '新建手记目录',
+  'note-category-rename': '重命名手记目录',
+  'note-category-delete': '删除手记目录',
   'category-create': '新建分组',
   'category-rename': '重命名分组',
   'category-delete': '删除分组',
@@ -220,10 +265,12 @@ function syncChangeLabel(entry) {
 function syncSuccessMessage(result) {
   var created = Number(result && result.created) || 0
   var deleted = Number(result && result.deleted) || 0
+  var isNote = Boolean(result && String(result.reason || '').indexOf('note-') === 0)
+  var noun = isNote ? '使用手记' : '提示词'
   if (result && result.recreated) {
-    return '远程飞书文档已删除，已新建并恢复 ' + created + ' 条提示词'
+    return '远程飞书文档已删除，已新建并恢复 ' + created + ' 条' + noun
   }
-  if (deleted > 0) return '同步完成，已移除 ' + deleted + ' 条远端已删除提示词'
-  if (created > 0) return '远程为空，已从本地恢复 ' + created + ' 条提示词'
+  if (deleted > 0) return '同步完成，已移除 ' + deleted + ' 条远端已删除' + noun
+  if (created > 0) return '远程为空，已从本地恢复 ' + created + ' 条' + noun
   return '同步完成'
 }

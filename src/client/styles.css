@@ -178,6 +178,7 @@
   padding: 0 clamp(18px, 4cqi, 32px) 0 8px;
 }
 .pv-pro-topactions .sync-now > svg { width: 18px; height: 18px; }
+.pv-pro-topactions .import-action.is-context-hidden { visibility: hidden; pointer-events: none; }
 .pv-pro-iconbtn {
   display: inline-grid;
   place-items: center;
@@ -279,11 +280,23 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  padding: 25px 16px 16px;
+  padding: 18px 16px 16px;
   border-right: 1px solid var(--line);
   background: transparent;
 }
-.pv-pro-sidebar > :not(.pv-pro-catlist):not(.pv-pro-sidebar-gap) { flex-shrink: 0; }
+.pv-pro-sidebar > :not(.pv-pro-catlist):not(.pv-pro-sidebar-gap),
+.pv-pro-railbody > :not(.pv-pro-catlist) { flex-shrink: 0; }
+.pv-pro-overview-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.pv-pro-overview-note-icon { display: grid; place-items: center; grid-template-columns: none; grid-template-rows: none; }
+.pv-pro-notenavcount { color: var(--faint); font-size: var(--pv-font-2xs); font-variant-numeric: tabular-nums; }
+.pv-pro-notenavempty { margin: 8px 10px 0; color: var(--faint); font-size: var(--pv-font-2xs); line-height: 1.6; }
+.pv-pro-notetagsection { margin-top: 10px; }
+.pv-pro-notetaglabel { margin: 8px 0 8px; }
+.pv-pro-noterailtags { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 8px 4px; }
 .pv-pro-eyebrow {
   margin: 0;
   color: var(--faint);
@@ -292,17 +305,19 @@
   letter-spacing: .15em;
   text-transform: uppercase;
 }
-.pv-pro-sidebar > .pv-pro-eyebrow { padding: 0 10px 11px; }
+.pv-pro-sidebar .pv-pro-eyebrow { padding: 0 10px 11px; }
 .pv-pro-overview {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 4px;
   width: 100%;
+  min-width: 0;
   min-height: 58px;
-  padding: 10px;
+  padding: 6px 4px;
   color: var(--ink);
-  text-align: left;
+  text-align: center;
   border: 1px solid transparent;
   border-radius: 13px;
   background: transparent;
@@ -323,8 +338,8 @@
   grid-template-rows: repeat(2, 5px);
   place-content: center;
   gap: 3px;
-  width: 36px;
-  height: 36px;
+  width: 26px;
+  height: 26px;
   color: var(--accent);
   border-radius: 10px;
   background: var(--accent-soft);
@@ -334,6 +349,8 @@
   color: var(--accent-deep);
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
+.pv-pro-overview:not(.active) { color: var(--muted); }
+.pv-pro-overview:not(.active) .pv-pro-overview-icon { color: var(--muted); background: var(--paper-deep); }
 .pv-pro-overview-title { display: block; overflow: hidden; font-size: var(--pv-font-sm); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .pv-pro-sectionlabel {
   display: flex;
@@ -520,6 +537,35 @@
 .pv-pro-synclogreason { color: var(--ink); font-weight: 650; white-space: nowrap; }
 .pv-pro-synclogdetail { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
 .pv-pro-synclogrow.error .pv-pro-synclogdetail { color: var(--danger); }
+.pv-pro-sectionhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pv-pro-snaprefresh { min-height: 24px; padding: 0 7px; font-size: var(--pv-font-2xs); }
+.pv-pro-snaplist { display: grid; gap: 6px; margin-top: 2px; }
+.pv-pro-snaprow {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: var(--pv-font-2xs);
+}
+.pv-pro-snapbadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: var(--pv-font-2xs);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.pv-pro-snapbadge.local { color: var(--accent-deep); background: var(--accent-pale); }
+.pv-pro-snapbadge.remote { color: #7c5228; background: #faf0df; }
+body[data-ds-dark-theme] .pv-pro-snapbadge.remote { color: #efd3a7; background: #33281c; }
+.pv-pro-snaptime { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pv-pro-snapcount { overflow: hidden; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
+.pv-pro-snapbtn { min-height: 26px; padding: 0 9px; font-size: var(--pv-font-2xs); }
 
 .pv-pro-main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 .pv-pro-scroll {
@@ -575,6 +621,7 @@
   transition: opacity .18s ease, transform .18s ease;
 }
 .pv-pro-card:hover { z-index: 3; border-color: var(--line-strong); box-shadow: 0 14px 34px rgba(26, 31, 36, .09); transform: translateY(-2px); }
+.pv-pro-card.open { z-index: 25; }
 .pv-pro-card:hover::before { opacity: .75; transform: scaleX(1); }
 .pv-pro-cardtop { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 18px; }
 .pv-pro-cardcat { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; color: var(--accent); font-size: var(--pv-font-2xs); font-weight: 750; letter-spacing: .13em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
@@ -649,6 +696,109 @@
 .pv-pro-cardmenu button.danger { color: var(--danger); }
 .pv-pro-cardmenu button.danger:hover { background: var(--danger-soft); }
 .pv-pro-menudivider { height: 1px; margin: 4px 5px; background: var(--line); }
+.pv-pro-notelist {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 820px;
+}
+.pv-pro-notecard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 16px 18px 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent) inset;
+  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.pv-pro-notecard:hover {
+  z-index: 3;
+  border-color: var(--line-strong);
+  box-shadow: 0 10px 26px rgba(26, 31, 36, .07);
+}
+.pv-pro-notecard.open { z-index: 25; }
+.pv-pro-notecard.pinned {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-pale) 45%, var(--card)) 0%, var(--card) 68px);
+}
+.pv-pro-notetop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 26px;
+}
+.pv-pro-notemeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pv-pro-notepinbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  color: var(--accent-deep);
+  border-radius: 6px;
+  background: var(--accent-soft);
+  font-size: var(--pv-font-2xs);
+  font-weight: 700;
+}
+.pv-pro-notetime {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--faint);
+  font-size: var(--pv-font-2xs);
+  white-space: nowrap;
+}
+.pv-pro-noteactions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pv-pro-noteactions .pv-pro-cardaction.copy { margin-right: 0; }
+.pv-pro-noteactions .pv-pro-cardaction.more { margin-left: 0; }
+.pv-pro-noteactions .pv-pro-cardaction.note-pin { width: 28px; padding: 0; }
+.pv-pro-noteactions .pv-pro-cardaction.note-pin.active { color: var(--accent); background: var(--accent-pale); }
+.pv-pro-notecard .pv-pro-cardmenu { top: 44px; bottom: auto; right: 14px; }
+.pv-pro-notetitle {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  font-weight: 620;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+.pv-pro-notebody {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--pv-font-sm);
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+.pv-pro-notetags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+.pv-pro-notetag {
+  cursor: pointer;
+  transition: border-color .14s ease, background .14s ease, color .14s ease;
+}
+.pv-pro-notetag:hover { border-color: var(--line-strong); color: var(--ink); }
+.pv-pro-notetag.active { color: var(--accent-deep); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); background: var(--accent-soft); }
+.pv-pro-notecapturepin { grid-column: 1 / -1; justify-self: start; white-space: nowrap; padding: 2px 2px 0; }
+
 .pv-pro-empty {
   display: grid;
   min-height: 320px;
@@ -957,8 +1107,9 @@
   .pv-pro-brand { padding: 0 10px; }
   .pv-pro-brand-name { font-size: var(--pv-font-xs); }
   .pv-pro-logo { width: 28px; height: 28px; border-radius: 9px; }
-  .pv-pro-overview { grid-template-columns: 31px minmax(0, 1fr); padding: 8px; }
-  .pv-pro-overview-icon { width: 31px; height: 31px; }
+  .pv-pro-overview { min-height: 48px; padding: 4px 2px; }
+  .pv-pro-overview-icon { display: none; }
+  .pv-pro-overview-title { font-size: var(--pv-font-xs); }
   .pv-pro-sidebar { padding: 18px 9px 12px; }
   .pv-pro-cat { padding-left: 7px; font-size: var(--pv-font-xs); }
   .pv-pro-synccard { padding: 10px; }
@@ -1001,14 +1152,14 @@
     border-right: 0;
     border-bottom: 1px solid var(--line);
   }
-  .pv-pro-sidebar > .pv-pro-eyebrow,
-  .pv-pro-sidebar > .pv-pro-sectionlabel,
+  .pv-pro-sidebar .pv-pro-eyebrow,
+  .pv-pro-sidebar .pv-pro-sectionlabel,
   .pv-pro-sidebar-gap { display: none; }
-  .pv-pro-overview {
+  .pv-pro-overview-split {
     grid-row: 1;
     grid-column: 1;
-    min-height: 44px;
   }
+  .pv-pro-overview { min-height: 52px; }
   .pv-pro-catlist {
     grid-row: 2;
     grid-column: 1;
@@ -1067,6 +1218,7 @@ body[data-ds-dark-theme] .pv-pro-logo { color: #171718; background: #eef0f2; }
 body[data-ds-dark-theme] .pv-pro-logo::after { border-color: var(--paper); }
 body[data-ds-dark-theme] .pv-pro-overview:not(.active):hover,
 body[data-ds-dark-theme] .pv-pro-cat:not(.active):hover { background: rgba(255, 255, 255, .035); }
+body[data-ds-dark-theme] .pv-pro-notecard,
 body[data-ds-dark-theme] .pv-pro-card,
 body[data-ds-dark-theme] .pv-pro-synccard,
 body[data-ds-dark-theme] .pv-pro-modal,
@@ -1074,6 +1226,7 @@ body[data-ds-dark-theme] .pv-pro-railmenu,
 body[data-ds-dark-theme] .pv-pro-cardmenu,
 body[data-ds-dark-theme] .pv-pro-selectmenu,
 body[data-ds-dark-theme] .pv-pro-capture { background-color: var(--card); }
+body[data-ds-dark-theme] .pv-pro-notecard.pinned { background: linear-gradient(180deg, color-mix(in srgb, var(--accent-pale) 65%, var(--card)) 0%, var(--card) 68px); }
 body[data-ds-dark-theme] .pv-pro-cardbody,
 body[data-ds-dark-theme] .pv-pro-tag { color: var(--muted); }
 body[data-ds-dark-theme] .pv-pro-tag,

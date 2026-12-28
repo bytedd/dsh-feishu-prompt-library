@@ -12,6 +12,7 @@ export const CLIENT_MODULES = [
   'components/banner.js',
   'components/category-rail.js',
   'components/prompt-card.js',
+  'components/note-card.js',
   'components/editor-drawer.js',
   'components/import-panel.js',
   'components/settings-dialog.js',

@@ -15,6 +15,8 @@ function EditorDrawer(props) {
   var savingHook = useState(false)
   var saving = savingHook[0]
   var setSaving = savingHook[1]
+  var savingRef = useRef(false)
+  var submitRef = useRef(null)
   var dialogRef = useDialogFocus()
 
   useEffect(() => {
@@ -25,30 +27,33 @@ function EditorDrawer(props) {
   }, [prompt && prompt.id])
 
   async function save() {
-    if (saving) return
+    if (savingRef.current) return
     if (!String(content || '').trim()) {
       if (typeof props.onToast === 'function') props.onToast('正文不能为空')
       return
     }
+    savingRef.current = true
     setSaving(true)
     try {
       await props.onSave(buildPromptPayload({ id: prompt ? prompt.id : '', title: title, content: content, categoryId: categoryId, tags: tags }))
     } finally {
+      savingRef.current = false
       setSaving(false)
     }
   }
+  submitRef.current = save
 
   useEffect(() => {
     function onKey(event) {
-      if (event.key === 'Escape' && !saving) props.onClose()
+      if (event.key === 'Escape' && !savingRef.current) props.onClose()
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
         event.preventDefault()
-        save()
+        if (submitRef.current) submitRef.current()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [title, content, categoryId, tags, saving])
+  }, [props.onClose])
 
   return h('div', { className: 'pv-pro-overlay', onPointerDown: (event) => { if (event.target === event.currentTarget && !saving) props.onClose() } },
     h('section', { className: 'pv-pro-drawer', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pv-pro-editor-title', ref: dialogRef },

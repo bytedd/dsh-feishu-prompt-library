@@ -49,6 +49,8 @@ function ImportPanel(props) {
   var savingHook = useState(false)
   var saving = savingHook[0]
   var setSaving = savingHook[1]
+  var savingRef = useRef(false)
+  var saveRef = useRef(null)
   var fileRef = useRef(null)
   var startedRef = useRef(false)
   var dialogRef = useDialogFocus()
@@ -89,14 +91,6 @@ function ImportPanel(props) {
     if (initialSource.value || initialSource.image) analyze(initialSource)
   }, [])
 
-  useEffect(() => {
-    function onKey(event) {
-      if (event.key === 'Escape' && !saving) props.onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [saving])
-
   async function chooseImage(file) {
     try {
       var next = await imageFileSource(file)
@@ -109,11 +103,12 @@ function ImportPanel(props) {
   }
 
   async function saveDraft() {
-    if (!draft || saving) return
+    if (!draft || savingRef.current) return
     if (!String(draft.content || '').trim()) {
       setError('提示词正文不能为空')
       return
     }
+    savingRef.current = true
     setSaving(true)
     setError('')
     try {
@@ -131,9 +126,23 @@ function ImportPanel(props) {
     } catch (failure) {
       setError('保存失败：' + failure.message)
     } finally {
+      savingRef.current = false
       setSaving(false)
     }
   }
+  saveRef.current = saveDraft
+
+  useEffect(() => {
+    function onKey(event) {
+      if (event.key === 'Escape' && !savingRef.current) props.onClose()
+      if (phase === 'review' && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault()
+        if (saveRef.current) saveRef.current()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [phase, props.onClose])
 
   var source = draft && draft.source ? draft.source : null
 
@@ -143,7 +152,7 @@ function ImportPanel(props) {
         h('div', { style: { flex: 1, minWidth: 0 } },
           h('div', { className: 'pv-pro-dialogtitle', id: 'pv-pro-import-title' }, initialSource.mode === 'exact' ? '确认保存提示词' : '智能整理提示词'),
           h('div', { className: 'pv-pro-dialognote' }, initialSource.mode === 'exact' ? '正文将原样保存' : '分析内容并生成可编辑草稿')),
-        h('button', { type: 'button', className: 'pv-pro-iconbtn', title: '关闭', 'aria-label': '关闭智能整理', onClick: props.onClose }, h(Icon, { name: 'close', size: 17 }))),
+        h('button', { type: 'button', className: 'pv-pro-iconbtn', title: '关闭', 'aria-label': '关闭智能整理', disabled: saving, onClick: props.onClose }, h(Icon, { name: 'close', size: 17 }))),
       h('div', { className: 'pv-pro-drawerbody pv-pro-import-body' },
         (phase === 'input' || phase === 'error') ? h('label', { className: 'pv-pro-field' },
           h('span', { className: 'pv-pro-label' }, '内容或链接'),
@@ -215,7 +224,7 @@ function ImportPanel(props) {
         error ? h('div', { className: 'pv-pro-import-warning' }, error) : null),
       h('footer', { className: 'pv-pro-dialogfoot' },
         h('span', { className: 'grow' }, initialSource.mode === 'exact' ? '正文不会经过 AI 改写' : '确认前不会保存或同步'),
-        h('button', { type: 'button', className: 'pv-pro-btn secondary', onClick: props.onClose }, '取消'),
+        h('button', { type: 'button', className: 'pv-pro-btn secondary', disabled: saving, onClick: props.onClose }, '取消'),
         (phase === 'review' || phase === 'analyzing') ? h('button', {
           type: 'button',
           className: 'pv-pro-btn secondary',

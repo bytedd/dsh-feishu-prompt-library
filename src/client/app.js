@@ -41,6 +41,19 @@ function App() {
   var linkingDiscoveredHook = useState(false)
   var linkingDiscovered = linkingDiscoveredHook[0]
   var setLinkingDiscovered = linkingDiscoveredHook[1]
+  var modeHook = useState('prompts')
+  var mode = modeHook[0]
+  var setMode = modeHook[1]
+  var noteFilterHook = useState({ view: 'all', categoryId: 'all', tag: '', query: '' })
+  var noteFilter = noteFilterHook[0]
+  var setNoteFilter = noteFilterHook[1]
+  var noteEditorHook = useState(null)
+  var noteEditor = noteEditorHook[0]
+  var setNoteEditor = noteEditorHook[1]
+  var pinningHook = useState({})
+  var pinningNotes = pinningHook[0]
+  var setPinningNotes = pinningHook[1]
+  var pinningRef = useRef(Object.create(null))
   var toastTimer = useRef(null)
   var latestRevisionRef = useRef(-1)
   var discoverRequestedRef = useRef(false)
@@ -170,11 +183,19 @@ function App() {
   }, [])
 
   var categories = (state && state.categories) || []
+  var noteCategories = (state && state.noteCategories) || []
   var prompts = (state && state.prompts) || []
+  var notes = (state && state.notes) || []
   var categoryOptions = [{ value: '', label: '未分类' }].concat(categories.map((cat) => ({ value: cat.id, label: cat.name })))
+  var noteCategoryOptions = [{ value: '', label: '未分类' }].concat(noteCategories.map((cat) => ({ value: cat.id, label: cat.name })))
 
   function categoryName(id) {
     var found = categories.filter((cat) => cat.id === id)[0]
+    return found ? found.name : ''
+  }
+
+  function noteCategoryName(id) {
+    var found = noteCategories.filter((cat) => cat.id === id)[0]
     return found ? found.name : ''
   }
 
@@ -189,13 +210,53 @@ function App() {
       : (b.updatedAt || 0) - (a.updatedAt || 0))
   }, [prompts, filter.categoryId, filter.query, filter.sort])
 
+  useEffect(() => {
+    if (!noteFilter.tag) return
+    var exists = notes.some((note) => Array.isArray(note.tags) && note.tags.indexOf(noteFilter.tag) >= 0)
+    if (!exists) setNoteFilter((prev) => ({ ...prev, tag: '' }))
+  }, [notes, noteFilter.tag])
+
+  useEffect(() => {
+    if (noteFilter.categoryId === 'all') return
+    var exists = noteCategories.some((cat) => cat.id === noteFilter.categoryId)
+    if (!exists) setNoteFilter((prev) => ({ ...prev, categoryId: 'all' }))
+  }, [noteCategories, noteFilter.categoryId])
+
+  var visibleNotes = useMemo(() => {
+    var query = noteFilter.query.trim().toLowerCase()
+    return notes.filter((note) => {
+      if (noteFilter.tag) {
+        if (!Array.isArray(note.tags) || note.tags.indexOf(noteFilter.tag) < 0) return false
+      } else if (noteFilter.categoryId !== 'all') {
+        if ((note.categoryId || '') !== noteFilter.categoryId) return false
+      } else if (noteFilter.view === 'pinned' && !note.pinned) {
+        return false
+      }
+      if (!query) return true
+      var catName = noteCategoryName(note.categoryId)
+      return (String(note.title || '') + ' ' + String(note.content || '') + ' ' + catName + ' ' + (note.tags || []).join(' ')).toLowerCase().indexOf(query) >= 0
+    }).sort((a, b) => {
+      var pinDiff = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)
+      if (pinDiff !== 0) return pinDiff
+      return (b.updatedAt || 0) - (a.updatedAt || 0)
+    })
+  }, [notes, noteCategories, noteFilter.view, noteFilter.categoryId, noteFilter.tag, noteFilter.query])
+
   async function copyPrompt(prompt) {
-    var mode = (state && state.settings && state.settings.copyMode) || 'content'
-    var text = mode === 'title+content'
+    var modeSetting = (state && state.settings && state.settings.copyMode) || 'content'
+    var text = modeSetting === 'title+content'
       ? String(prompt.title || '') + '\n\n' + String(prompt.content || '')
       : String(prompt.content || '')
     var ok = await copyText(text)
     toast(ok ? '已复制到剪贴板' : '复制失败，请打开提示词手动复制')
+  }
+
+  async function copyNote(note) {
+    var text = note.title
+      ? String(note.title) + '\n\n' + String(note.content || '')
+      : String(note.content || '')
+    var ok = await copyText(text)
+    toast(ok ? '已复制到剪贴板' : '复制失败，请打开手记手动复制')
   }
 
   async function savePrompt(input) {
@@ -213,14 +274,71 @@ function App() {
           title = String(input.content || '').split('\n').map((line) => line.trim()).filter(Boolean)[0] || ''
         }
       }
+      var promoted = Boolean(editor && editor.promotedFromNote)
       var payload = { ...input, title: String(title || '未命名提示词').slice(0, 30) }
       var data = await api('/prompt', { prompt: payload })
       if (data.state) applyState(data.state)
       setEditor(null)
-      toast(input.id ? '修改已保存并同步' : '提示词已收藏')
+      if (promoted) {
+        setMode('prompts')
+        toast('已转为提示词并保存到词库')
+      } else {
+        toast(input.id ? '修改已保存并同步' : '提示词已收藏')
+      }
     } catch (error) {
       toast('保存失败：' + error.message)
     }
+  }
+
+  async function saveNote(input) {
+    try {
+      if (!String(input.content || '').trim()) {
+        toast('手记内容不能为空')
+        return
+      }
+      var payload = buildNotePayload(input)
+      var data = await api('/note', { note: payload })
+      if (data.state) applyState(data.state)
+      setNoteEditor(null)
+      toast(input.id ? '手记已更新' : '已记入使用手记')
+    } catch (error) {
+      toast('保存失败：' + error.message)
+    }
+  }
+
+  async function togglePinNote(note) {
+    if (!note || !note.id || pinningRef.current[note.id]) return
+    pinningRef.current[note.id] = true
+    setPinningNotes((prev) => ({ ...prev, [note.id]: true }))
+    try {
+      var nextPinned = !note.pinned
+      var payload = buildNotePayload({ ...note, pinned: nextPinned })
+      var data = await api('/note', { note: payload })
+      if (data.state) applyState(data.state)
+      toast(nextPinned ? '已置顶' : '已取消置顶')
+    } catch (error) {
+      toast('操作失败：' + error.message)
+    } finally {
+      delete pinningRef.current[note.id]
+      setPinningNotes((prev) => {
+        var next = { ...prev }
+        delete next[note.id]
+        return next
+      })
+    }
+  }
+
+  function promoteNoteToPrompt(note) {
+    setEditor({
+      promotedFromNote: true,
+      prompt: {
+        id: '',
+        title: note.title || '',
+        content: note.content || '',
+        categoryId: '',
+        tags: Array.isArray(note.tags) ? note.tags : [],
+      },
+    })
   }
 
   async function deleteConfirmed() {
@@ -230,12 +348,21 @@ function App() {
       var data
       if (confirmDialog.kind === 'prompt') {
         data = await api('/prompt/delete', { id: confirmDialog.item.id })
+      } else if (confirmDialog.kind === 'note') {
+        data = await api('/note/delete', { id: confirmDialog.item.id })
+      } else if (confirmDialog.kind === 'note-category') {
+        data = await api('/note-category', { action: 'delete', id: confirmDialog.item.id })
+        if (noteFilter.categoryId === confirmDialog.item.id) setNoteFilter({ ...noteFilter, categoryId: 'all' })
       } else {
         data = await api('/category', { action: 'delete', id: confirmDialog.item.id })
         if (filter.categoryId === confirmDialog.item.id) setFilter({ ...filter, categoryId: 'all' })
       }
       if (data.state) applyState(data.state)
-      toast(confirmDialog.kind === 'prompt' ? '提示词已删除' : '目录已删除，提示词已移到未分类')
+      toast(confirmDialog.kind === 'prompt'
+        ? '提示词已删除'
+        : (confirmDialog.kind === 'note'
+          ? '使用手记已删除'
+          : (confirmDialog.kind === 'note-category' ? '目录已删除，手记已移到未分类' : '目录已删除，提示词已移到未分类')))
       setConfirmDialog(null)
     } catch (error) {
       toast('删除失败：' + error.message)
@@ -264,6 +391,26 @@ function App() {
     }
   }
 
+  async function createNoteCategory(name) {
+    try {
+      var data = await api('/note-category', { action: 'create', name: name })
+      if (data.state) applyState(data.state)
+      toast('目录已创建')
+    } catch (error) {
+      toast('创建目录失败：' + error.message)
+    }
+  }
+
+  async function renameNoteCategory(id, name) {
+    try {
+      var data = await api('/note-category', { action: 'rename', id: id, name: name })
+      if (data.state) applyState(data.state)
+      toast('目录名称已更新')
+    } catch (error) {
+      toast('重命名失败：' + error.message)
+    }
+  }
+
   async function updateSettings(patch) {
     try {
       var data = await api('/settings', patch)
@@ -281,6 +428,22 @@ function App() {
     return data
   }
 
+  async function listBackupSnapshots() {
+    var data = await api('/backup/snapshots')
+    if (!data || data.ok === false) throw new Error((data && data.message) || '读取灾备快照失败')
+    return data
+  }
+
+  async function restoreBackupSnapshot(id) {
+    var data = await api('/backup/restore', { id: id })
+    if (!data || data.ok === false) throw new Error((data && data.message) || '恢复快照失败')
+    if (data.state) applyState(data.state)
+    var parts = [(Number(data.restoredPrompts) || 0) + ' 条提示词']
+    if (Number(data.restoredNotes) > 0) parts.push(Number(data.restoredNotes) + ' 条手记')
+    toast('已从快照恢复到本地（' + parts.join('、') + '），确认无误后可点击「立即同步」')
+    return data
+  }
+
   // 只读探查远端：任何失败都转成 { ok: false, message }，交给关联弹窗提示并禁用覆盖。
   async function inspectRemote(url) {
     try {
@@ -291,8 +454,8 @@ function App() {
     }
   }
 
-  async function linkRemote(url, mode) {
-    var chosen = mode === 'overwrite' ? 'overwrite' : 'merge'
+  async function linkRemote(url, modeChoice) {
+    var chosen = modeChoice === 'overwrite' ? 'overwrite' : 'merge'
     try {
       var data = await api('/remote/link', { url: url, mode: chosen })
       if (data.state) applyState(data.state)
@@ -300,8 +463,12 @@ function App() {
         toast(data.message || '关联失败')
       } else if (chosen === 'overwrite') {
         var removed = Number(data.removedLocal) || 0
+        var removedNotes = Number(data.removedLocalNotes) || 0
+        var removedParts = []
+        if (removed) removedParts.push(removed + ' 条提示词')
+        if (removedNotes) removedParts.push(removedNotes + ' 条使用手记')
         toast('已用远端覆盖本地词库'
-          + (removed ? '，本地独有的 ' + removed + ' 条已备份并移除' : '')
+          + (removedParts.length ? '，本地独有的 ' + removedParts.join('、') + '已备份并移除' : '')
           + (data.backupPath ? '（备份：' + data.backupPath + '）' : ''))
       } else {
         toast('已关联并同步')
@@ -326,7 +493,7 @@ function App() {
     try {
       var data = await api('/sync', { reason: 'manual' })
       if (data.state) applyState(data.state)
-      toast(data.ok ? syncSuccessMessage(data) : ('同步失败：' + (data.message || '')))
+      toast(data.ok ? syncSuccessMessage({ ...data, reason: mode === 'notes' ? 'note-save' : 'manual' }) : ('同步失败：' + (data.message || '')))
     } catch (error) {
       toast('同步失败：' + error.message)
     }
@@ -359,6 +526,18 @@ function App() {
       h('div', { className: 'pv-pro-loading' }, loadError ? '加载失败：' + loadError : '正在加载飞书云词库…'))
   }
 
+  var activeNoteCategoryName = noteFilter.categoryId !== 'all' ? noteCategoryName(noteFilter.categoryId) : ''
+  var notesEyebrow = noteFilter.tag
+    ? '#' + noteFilter.tag + ' / 使用手记'
+    : (activeNoteCategoryName
+      ? activeNoteCategoryName.toUpperCase() + ' / 使用手记'
+      : (noteFilter.view === 'pinned' ? 'PINNED / 已置顶' : 'USAGE NOTES / 使用手记'))
+  var notesTitle = noteFilter.tag
+    ? '#' + noteFilter.tag
+    : (activeNoteCategoryName
+      ? activeNoteCategoryName
+      : (noteFilter.view === 'pinned' ? '已置顶的使用手记' : '把 AI 用顺手的经验，随手记下来。'))
+
   return h('div', { className: 'pv-pro' },
     h('header', { className: 'pv-pro-topbar' },
       h('div', { className: 'pv-pro-brand' },
@@ -369,35 +548,61 @@ function App() {
       h('div', { className: 'pv-pro-topmain' },
         h('label', { className: 'pv-pro-search' },
           h(Icon, { name: 'search', size: 15 }),
-          h('span', { className: 'sr-only' }, '搜索提示词'),
+          h('span', { className: 'sr-only' }, mode === 'notes' ? '搜索使用手记' : '搜索提示词'),
           h('input', {
             type: 'search',
-            placeholder: '搜索标题、正文或标签',
-            value: filter.query,
-            onChange: (event) => setFilter({ ...filter, query: event.target.value }),
+            placeholder: mode === 'notes' ? '搜索手记内容、标题或标签' : '搜索标题、正文或标签',
+            value: mode === 'notes' ? noteFilter.query : filter.query,
+            onChange: (event) => mode === 'notes'
+              ? setNoteFilter({ ...noteFilter, query: event.target.value })
+              : setFilter({ ...filter, query: event.target.value }),
+            onKeyDown: (event) => {
+              if (event.key !== 'Escape') return
+              var current = mode === 'notes' ? noteFilter.query : filter.query
+              if (current) {
+                event.preventDefault()
+                if (mode === 'notes') setNoteFilter({ ...noteFilter, query: '' })
+                else setFilter({ ...filter, query: '' })
+              } else if (event.currentTarget && typeof event.currentTarget.blur === 'function') {
+                event.currentTarget.blur()
+              }
+            },
           }))),
       h('div', { className: 'pv-pro-topactions' },
         h('button', {
           type: 'button',
           className: 'pv-pro-btn secondary sync-now',
           'aria-label': '立即同步',
+          disabled: Boolean(state.remote.syncing),
           onClick: syncNow,
-        }, h(Icon, { name: 'refresh', size: 18 }), h('span', { className: 'sync-label' }, '立即同步')),
+        }, h(Icon, { name: 'refresh', size: 18 }), h('span', { className: 'sync-label' }, state.remote.syncing ? '同步中…' : '立即同步')),
         h('button', {
           type: 'button',
-          className: 'pv-pro-btn secondary import-action',
+          className: 'pv-pro-btn secondary import-action' + (mode === 'notes' ? ' is-context-hidden' : ''),
           'aria-label': '智能整理',
-          onClick: () => setImportRequest({
-            mode: 'organize',
-            source: { kind: 'auto', mode: 'organize', value: '' },
-          }),
+          'aria-hidden': mode === 'notes' ? 'true' : 'false',
+          tabIndex: mode === 'notes' ? -1 : 0,
+          onClick: () => {
+            if (mode !== 'prompts') return
+            setImportRequest({
+              mode: 'organize',
+              source: { kind: 'auto', mode: 'organize', value: '' },
+            })
+          },
         }, h(Icon, { name: 'edit', size: 13 }), h('span', { className: 'import-label' }, '智能整理')),
-        h('button', {
-          type: 'button',
-          className: 'pv-pro-btn primary',
-          'aria-label': '新建提示词',
-          onClick: () => setEditor({ prompt: null }),
-        }, h(Icon, { name: 'plus', size: 14 }), h('span', { className: 'new-label' }, '新建提示词')))),
+        mode === 'prompts'
+          ? h('button', {
+            type: 'button',
+            className: 'pv-pro-btn primary',
+            'aria-label': '新建提示词',
+            onClick: () => setEditor({ prompt: null }),
+          }, h(Icon, { name: 'plus', size: 14 }), h('span', { className: 'new-label' }, '新建提示词'))
+          : h('button', {
+            type: 'button',
+            className: 'pv-pro-btn primary',
+            'aria-label': '记一条手记',
+            onClick: () => setNoteEditor({ note: null }),
+          }, h(Icon, { name: 'plus', size: 14 }), h('span', { className: 'new-label' }, '记一条手记')))),
     h(Banner, {
       lark: state.lark,
       remote: state.remote,
@@ -425,49 +630,108 @@ function App() {
     }),
     h('div', { className: 'pv-pro-workspace' },
       h(CategoryRail, {
+        mode: mode,
         categories: categories,
+        noteCategories: noteCategories,
         prompts: prompts,
+        notes: notes,
         active: filter.categoryId,
+        noteView: noteFilter.view,
+        noteCategoryId: noteFilter.categoryId,
+        noteTag: noteFilter.tag,
         remote: state.remote,
         localState: state.localState,
+        onModeChange: (nextMode) => setMode(nextMode),
         onSelect: (categoryId) => setFilter({ ...filter, categoryId: categoryId }),
+        onSelectNoteAll: () => setNoteFilter({ ...noteFilter, view: 'all', categoryId: 'all', tag: '' }),
+        onSelectNotePinned: () => setNoteFilter({ ...noteFilter, view: 'pinned', categoryId: 'all', tag: '' }),
+        onSelectNoteCategory: (categoryId) => setNoteFilter({ ...noteFilter, view: 'all', categoryId: categoryId, tag: '' }),
+        onSelectNoteTag: (tag) => setNoteFilter({ ...noteFilter, tag: tag }),
         onCreateCategory: createCategory,
         onRenameCategory: renameCategory,
         onDeleteCategory: (cat) => setConfirmDialog({ kind: 'category', item: cat }),
+        onCreateNoteCategory: createNoteCategory,
+        onRenameNoteCategory: renameNoteCategory,
+        onDeleteNoteCategory: (cat) => setConfirmDialog({ kind: 'note-category', item: cat }),
         onSettings: () => setSettingsOpen(true),
       }),
-      h('main', { className: 'pv-pro-main' },
-        h('div', { className: 'pv-pro-scroll' },
-          h('div', { className: 'pv-pro-contenthead' },
-            h('div', { className: 'pv-pro-titlewrap' },
-              h('p', { className: 'pv-pro-eyebrow' }, (filter.categoryId === 'all' ? 'ALL PROMPTS' : categoryName(filter.categoryId).toUpperCase()) + ' / ' + (filter.sort === 'title' ? '标题排序' : '最近更新')),
-              h('h1', { className: 'pv-pro-title' }, filter.categoryId === 'all' ? '把好用的表达，留在这里。' : categoryName(filter.categoryId)),
-              h('p', { className: 'pv-pro-subtitle' }, !state.remote.linked
-                ? visible.length + ' 条提示词 · ' + (state.localState === 'fresh-empty' ? '当前仅本地初始化（暂无远程数据）' : '仅本地数据，尚未关联飞书远程文档')
-                : visible.length + ' 条提示词 · 本地自动保存，停留在页面时同步至飞书')),
-            h(ChoiceSelect, { value: filter.sort, options: SORT_OPTIONS, onChange: (value) => setFilter({ ...filter, sort: value }), small: true, label: '排序' })),
-          visible.length
-            ? h('section', { className: 'pv-pro-grid' },
-              visible.map((prompt, index) => h(PromptCard, {
-                key: prompt.id,
-                prompt: prompt,
-                index: index,
-                categoryName: categoryName(prompt.categoryId),
-                onEdit: (item) => setEditor({ prompt: item }),
-                onCopy: copyPrompt,
-                onDelete: (item) => setConfirmDialog({ kind: 'prompt', item: item }),
-              })))
-            : h('section', { className: 'pv-pro-empty' },
-              h('div', null,
-                h('strong', null, prompts.length ? '没有匹配的提示词' : '还没有提示词'),
-                prompts.length ? '换个关键词，或者从底部收藏一条新的。' : '从底部快速收藏第一条提示词。')),
-        h(QuickCapture, {
-          categoryId: filter.categoryId === 'all' ? '' : filter.categoryId,
-          categoryOptions: categoryOptions,
-          shortcutSave: shortcutSave,
-          onState: (next) => applyState(next),
-          onToast: toast,
-        })))),
+      mode === 'prompts'
+        ? h('main', { className: 'pv-pro-main' },
+          h('div', { className: 'pv-pro-scroll' },
+            h('div', { className: 'pv-pro-contenthead' },
+              h('div', { className: 'pv-pro-titlewrap' },
+                h('p', { className: 'pv-pro-eyebrow' }, (filter.categoryId === 'all' ? 'ALL PROMPTS' : categoryName(filter.categoryId).toUpperCase()) + ' / ' + (filter.sort === 'title' ? '标题排序' : '最近更新')),
+                h('h1', { className: 'pv-pro-title' }, filter.categoryId === 'all' ? '把好用的表达，留在这里。' : categoryName(filter.categoryId)),
+                h('p', { className: 'pv-pro-subtitle' }, !state.remote.linked
+                  ? visible.length + ' 条提示词 · ' + (state.localState === 'fresh-empty' ? '当前仅本地初始化（暂无远程数据）' : '仅本地数据，尚未关联飞书远程文档')
+                  : visible.length + ' 条提示词 · 本地自动保存，停留在页面时同步至飞书')),
+              h(ChoiceSelect, { value: filter.sort, options: SORT_OPTIONS, onChange: (value) => setFilter({ ...filter, sort: value }), small: true, label: '排序' })),
+            visible.length
+              ? h('section', { className: 'pv-pro-grid' },
+                visible.map((prompt, index) => h(PromptCard, {
+                  key: prompt.id,
+                  prompt: prompt,
+                  index: index,
+                  categoryName: categoryName(prompt.categoryId),
+                  onEdit: (item) => setEditor({ prompt: item }),
+                  onCopy: copyPrompt,
+                  onDelete: (item) => setConfirmDialog({ kind: 'prompt', item: item }),
+                })))
+              : h('section', { className: 'pv-pro-empty' },
+                h('div', null,
+                  h('strong', null, prompts.length ? '没有匹配的提示词' : '还没有提示词'),
+                  prompts.length ? '换个关键词，或者从底部收藏一条新的。' : '从底部快速收藏第一条提示词。'))),
+          h(QuickCapture, {
+            categoryId: filter.categoryId === 'all' ? '' : filter.categoryId,
+            categoryOptions: categoryOptions,
+            shortcutSave: shortcutSave,
+            onState: (next) => applyState(next),
+            onToast: toast,
+          }))
+        : h('main', { className: 'pv-pro-main' },
+          h('div', { className: 'pv-pro-scroll' },
+            h('div', { className: 'pv-pro-contenthead' },
+              h('div', { className: 'pv-pro-titlewrap' },
+                h('p', { className: 'pv-pro-eyebrow' }, notesEyebrow),
+                h('h1', { className: 'pv-pro-title' }, notesTitle),
+                h('p', { className: 'pv-pro-subtitle' }, !state.remote.linked
+                  ? visibleNotes.length + ' 条使用手记 · 仅本地保存，关联飞书后将自动同步至「使用手记」数据表'
+                  : visibleNotes.length + ' 条使用手记 · 本地自动保存，并同步至飞书「使用手记」数据表')),
+              noteFilter.tag
+                ? h('button', {
+                  type: 'button',
+                  className: 'pv-pro-btn secondary',
+                  onClick: () => setNoteFilter({ ...noteFilter, tag: '' }),
+                }, '清除标签筛选')
+                : null),
+            visibleNotes.length
+              ? h('section', { className: 'pv-pro-notelist' },
+                visibleNotes.map((note) => h(NoteCard, {
+                  key: note.id,
+                  note: note,
+                  categoryName: noteCategoryName(note.categoryId),
+                  activeTag: noteFilter.tag,
+                  pinning: Boolean(pinningNotes[note.id]),
+                  onEdit: (item) => setNoteEditor({ note: item }),
+                  onCopy: copyNote,
+                  onTogglePin: togglePinNote,
+                  onPromote: promoteNoteToPrompt,
+                  onDelete: (item) => setConfirmDialog({ kind: 'note', item: item }),
+                  onSelectTag: (tag) => setNoteFilter({ ...noteFilter, tag: noteFilter.tag === tag ? '' : tag }),
+                })))
+              : h('section', { className: 'pv-pro-empty' },
+                h('div', null,
+                  h('strong', null, notes.length ? '没有匹配的使用手记' : '还没有使用手记'),
+                  notes.length
+                    ? '换个关键词或切换筛选，或者在底部随手记一条新的。'
+                    : '平时和 AI 协作踩过的坑、总结的顺手技巧，随时在底部写一句，也支持在对话里用 /save-note 记录。'))),
+          h(NoteQuickCapture, {
+            categoryId: noteFilter.categoryId === 'all' ? '' : noteFilter.categoryId,
+            categoryOptions: noteCategoryOptions,
+            shortcutSave: shortcutSave,
+            onState: (next) => applyState(next),
+            onToast: toast,
+          }))),
     editor ? h(EditorDrawer, {
       prompt: editor.prompt,
       categoryOptions: categoryOptions,
@@ -475,6 +739,15 @@ function App() {
       shortcutSave: shortcutEditor,
       onClose: () => setEditor(null),
       onSave: savePrompt,
+      onToast: toast,
+    }) : null,
+    noteEditor ? h(NoteEditorDrawer, {
+      note: noteEditor.note,
+      categoryOptions: noteCategoryOptions,
+      defaultCategory: noteFilter.categoryId === 'all' ? '' : noteFilter.categoryId,
+      shortcutSave: shortcutEditor,
+      onClose: () => setNoteEditor(null),
+      onSave: saveNote,
       onToast: toast,
     }) : null,
     importRequest ? h(ImportPanel, {
@@ -495,13 +768,21 @@ function App() {
       onSync: syncNow,
       onSettings: updateSettings,
       onOpenBackup: openBackupDirectory,
+      onListBackups: listBackupSnapshots,
+      onRestoreBackup: restoreBackupSnapshot,
       onToast: toast,
     }) : null,
     confirmDialog ? h(ConfirmDialog, {
-      title: confirmDialog.kind === 'prompt' ? '删除这条提示词？' : '删除这个目录？',
+      title: confirmDialog.kind === 'prompt'
+        ? '删除这条提示词？'
+        : (confirmDialog.kind === 'note' ? '删除这条使用手记？' : '删除这个目录？'),
       description: confirmDialog.kind === 'prompt'
         ? '「' + (confirmDialog.item.title || '未命名提示词') + '」会从本机删除，同时删除飞书多维表格中的对应记录。此操作无法撤销。'
-        : '「' + confirmDialog.item.name + '」目录下的提示词会保留，并移到未分类。',
+        : (confirmDialog.kind === 'note'
+          ? '这条使用手记会从本机删除，同时删除飞书「使用手记」数据表中的对应记录。此操作无法撤销。'
+          : (confirmDialog.kind === 'note-category'
+            ? '「' + confirmDialog.item.name + '」目录下的使用手记会保留，并移到未分类。'
+            : '「' + confirmDialog.item.name + '」目录下的提示词会保留，并移到未分类。')),
       confirmLabel: '确认删除',
       busy: confirmBusy,
       onCancel: () => setConfirmDialog(null),
@@ -649,10 +930,13 @@ function apply(ctx) {
 exports.apply = apply
 exports.App = App
 exports.Banner = Banner
+exports.CategoryRail = CategoryRail
 exports.createActivityPublisher = createActivityPublisher
 exports.inject = ['slots', 'layout']
 exports.name = 'feishu-prompt-library'
 exports.buildPromptPayload = buildPromptPayload
+exports.buildNotePayload = buildNotePayload
+exports.extractInlineTags = extractInlineTags
 exports.isPluginSurfaceActive = isPluginSurfaceActive
 exports.shouldRunActivitySync = shouldRunActivitySync
 exports.shouldShowSyncError = shouldShowSyncError
@@ -662,6 +946,10 @@ exports.syncChangeLabel = syncChangeLabel
 exports.formatSyncTime = formatSyncTime
 exports.PromptIcon = PromptIcon
 exports.PromptCardMenu = PromptCardMenu
+exports.NoteCard = NoteCard
+exports.NoteCardMenu = NoteCardMenu
+exports.NoteQuickCapture = NoteQuickCapture
+exports.NoteEditorDrawer = NoteEditorDrawer
 exports.SettingsDialog = SettingsDialog
 exports.LinkModeDialog = LinkModeDialog
 exports.shouldCollapseCapture = shouldCollapseCapture
