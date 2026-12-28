@@ -329,3 +329,14 @@ test('production layout remains legible and reflows across compact viewports', {
   assert.ok(enlargedText.mainTop >= enlargedText.sidebarBottom - 1, 'enlarged text should stack navigation above content before it becomes inaccessible')
   assert.ok(enlargedText.minText >= 22, `enlarged text did not scale with the root font size: ${enlargedText.minText}px`)
 })
+
+test('prompt cards, sync summary, and inline controls keep consistent alignment rules', () => {
+  const css = loadInjectedCss()
+
+  assert.match(css, /\.pv-pro-grid\s*\{[^}]*auto-fill[^}]*grid-auto-rows:\s*1fr;[^}]*align-items:\s*stretch;/)
+  assert.match(css, /\.pv-pro-cardbody\s*\{[^}]*flex:\s*0 0 auto;[^}]*max-height:\s*calc\(1\.78em \* 5\);/)
+  assert.match(css, /\.pv-pro-tagrow\s*\{[^}]*min-height:\s*22px;[^}]*margin-top:\s*auto;/)
+  assert.match(css, /\.pv-pro-synctime\s*\{[^}]*justify-self:\s*end;[^}]*font-size:\s*var\(--pv-font-xs\);[^}]*font-weight:\s*650;[^}]*text-align:\s*right;/)
+  assert.match(css, /\.pv-pro-inline \.pv-pro-input\s*\{[^}]*min-height:\s*max\(36px,\s*2\.25rem\);/)
+  assert.match(css, /\.pv-pro-capturetags,\s*\.pv-pro-capture \.pv-pro-select\.small \.pv-pro-select-trigger\s*\{[^}]*min-height:\s*max\(34px,\s*var\(--pv-control-sm\)\);/)
+})

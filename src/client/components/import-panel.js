@@ -178,7 +178,7 @@ function ImportPanel(props) {
         phase === 'analyzing' ? h('div', { className: 'pv-pro-import-status' },
           h('span', { className: 'pv-pro-import-spinner' }),
           h('span', null, initialSource.mode === 'exact' ? '正在解析完整提示词…' : '正在识别数据源并生成提示词草稿…')) :
-          h('div', { className: 'pv-pro-field' },
+          h('div', { className: 'pv-pro-import-review' },
             h('div', { className: 'pv-pro-label' }, '整理结果'),
             h('div', { className: 'pv-pro-import-source-meta' },
               h('span', null, source ? (source.kind || '数据源') : '数据源'),
