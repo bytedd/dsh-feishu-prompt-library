@@ -59,19 +59,20 @@ function PromptCard(props) {
 }
 
 function QuickCapture(props) {
-  var expandedHook = useState(false)
+  var restoredDraft = useRestoredCaptureDraft('prompt')
+  var expandedHook = useState(Boolean(restoredDraft))
   var expanded = expandedHook[0]
   var setExpanded = expandedHook[1]
-  var titleHook = useState('')
+  var titleHook = useState(restoredDraft ? restoredDraft.title : '')
   var title = titleHook[0]
   var setTitle = titleHook[1]
-  var contentHook = useState('')
+  var contentHook = useState(restoredDraft ? restoredDraft.content : '')
   var content = contentHook[0]
   var setContent = contentHook[1]
-  var tagsHook = useState('')
+  var tagsHook = useState(restoredDraft ? restoredDraft.tags : '')
   var tags = tagsHook[0]
   var setTags = tagsHook[1]
-  var categoryHook = useState(props.categoryId || '')
+  var categoryHook = useState(restoreCaptureCategory(restoredDraft, props.categoryOptions, props.categoryId))
   var categoryId = categoryHook[0]
   var setCategoryId = categoryHook[1]
   var busyHook = useState(false)
@@ -83,6 +84,13 @@ function QuickCapture(props) {
   var busyRef = useRef(false)
   var ref = useRef(null)
   var contentRef = useRef(null)
+  var draftPersistence = useCaptureDraftPersistence('prompt', {
+    title: title,
+    content: content,
+    tags: tags,
+    categoryId: categoryId,
+    expanded: expanded,
+  })
 
   useEffect(() => {
     if (!String(content || '').trim() && !String(title || '').trim() && !String(tags || '').trim()) {
@@ -121,7 +129,8 @@ function QuickCapture(props) {
       props.onToast('先输入提示词正文')
       return
     }
-    var payload = buildPromptPayload({ title: title, content: content, categoryId: categoryId, tags: tags })
+    var submittedDraft = { title: title, content: content, categoryId: categoryId, tags: tags }
+    var payload = buildPromptPayload(submittedDraft)
     busyRef.current = true
     setBusy(true)
     try {
@@ -139,11 +148,15 @@ function QuickCapture(props) {
       payload.title = payload.title.slice(0, 30) || '未命名提示词'
       var data = await api('/prompt', { prompt: payload })
       if (data.state) props.onState(data.state)
-      setTitle('')
-      setContent('')
-      setTags('')
-      setExpanded(false)
-      props.onToast('已收藏并同步')
+      if (draftPersistence.clearIfCurrent(submittedDraft)) {
+        setTitle('')
+        setContent('')
+        setTags('')
+        setExpanded(false)
+        props.onToast('已收藏并同步')
+      } else {
+        props.onToast('提示词已收藏，后续编辑已保留为草稿')
+      }
     } catch (error) {
       props.onToast('保存失败：' + error.message)
     } finally {

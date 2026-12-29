@@ -96,22 +96,23 @@ function NoteCard(props) {
 }
 
 function NoteQuickCapture(props) {
-  var expandedHook = useState(false)
+  var restoredDraft = useRestoredCaptureDraft('note')
+  var expandedHook = useState(Boolean(restoredDraft))
   var expanded = expandedHook[0]
   var setExpanded = expandedHook[1]
-  var titleHook = useState('')
+  var titleHook = useState(restoredDraft ? restoredDraft.title : '')
   var title = titleHook[0]
   var setTitle = titleHook[1]
-  var contentHook = useState('')
+  var contentHook = useState(restoredDraft ? restoredDraft.content : '')
   var content = contentHook[0]
   var setContent = contentHook[1]
-  var categoryHook = useState(props.categoryId || '')
+  var categoryHook = useState(restoreCaptureCategory(restoredDraft, props.categoryOptions, props.categoryId))
   var categoryId = categoryHook[0]
   var setCategoryId = categoryHook[1]
-  var tagsHook = useState('')
+  var tagsHook = useState(restoredDraft ? restoredDraft.tags : '')
   var tags = tagsHook[0]
   var setTags = tagsHook[1]
-  var pinnedHook = useState(false)
+  var pinnedHook = useState(Boolean(restoredDraft && restoredDraft.pinned))
   var pinned = pinnedHook[0]
   var setPinned = pinnedHook[1]
   var savingHook = useState(false)
@@ -120,6 +121,14 @@ function NoteQuickCapture(props) {
   var savingRef = useRef(false)
   var boxRef = useRef(null)
   var bodyRef = useRef(null)
+  var draftPersistence = useCaptureDraftPersistence('note', {
+    title: title,
+    content: content,
+    tags: tags,
+    categoryId: categoryId,
+    pinned: pinned,
+    expanded: expanded,
+  })
 
   useEffect(() => {
     if (shouldCollapseCapture({ title: title, content: content, tags: tags })) {
@@ -151,6 +160,7 @@ function NoteQuickCapture(props) {
       props.onToast('先写下一点使用心得再保存')
       return
     }
+    var submittedDraft = { title: title, content: content, categoryId: categoryId, tags: tags, pinned: pinned }
     savingRef.current = true
     setSaving(true)
     try {
@@ -165,12 +175,16 @@ function NoteQuickCapture(props) {
       })
       var data = await api('/note', { note: payload })
       if (data.state) props.onState(data.state)
-      setTitle('')
-      setContent('')
-      setTags('')
-      setPinned(false)
-      setExpanded(false)
-      props.onToast('已记入使用手记')
+      if (draftPersistence.clearIfCurrent(submittedDraft)) {
+        setTitle('')
+        setContent('')
+        setTags('')
+        setPinned(false)
+        setExpanded(false)
+        props.onToast('已记入使用手记')
+      } else {
+        props.onToast('手记已记录，后续编辑已保留为草稿')
+      }
     } catch (error) {
       props.onToast('保存失败：' + error.message)
     } finally {

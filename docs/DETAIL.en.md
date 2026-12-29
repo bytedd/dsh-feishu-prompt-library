@@ -39,7 +39,7 @@ It owns the local store, serves the same-origin JSON API, detects `lark-cli`, ma
 
 ## Web Client plugin
 
-The Client registers the sidebar entry and main page through DSH slots. It provides search, folder navigation, prompt cards, editing, copying, confirmed deletion, quick capture, import review, sync settings, and responsive desktop UI. Settings and feedback remain in the sidebar footer; feedback opens the repository's GitHub new-issue page in a new window.
+The Client registers the sidebar entry and main page through DSH slots. It provides search, folder navigation, prompt cards, editing, copying, confirmed deletion, quick capture, import review, sync settings, and responsive desktop UI. Prompt and usage-note quick-capture drafts are stored separately in the current Web client's `localStorage`, restored after panel switches or refreshes, and cleared only after a successful save; they never enter `store.json` or trigger Feishu sync. Settings and feedback remain in the sidebar footer; feedback opens the repository's GitHub new-issue page in a new window.
 
 Automatic Feishu sync runs only while the Feishu Cloud Library panel is visible, the window is focused, and `autoSync` is enabled. Leaving, hiding, or unfocusing the panel clears its activity lease and cancels any delayed automatic sync.
 

@@ -8,6 +8,7 @@ const outputFile = path.join(root, 'lib', 'client.js')
 
 export const CLIENT_MODULES = [
   'api.js',
+  'drafts.js',
   'components/icons.js',
   'components/banner.js',
   'components/category-rail.js',

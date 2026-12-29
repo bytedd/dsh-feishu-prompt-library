@@ -53,6 +53,7 @@ The local library works immediately. Feishu sync is optional and requires `lark-
 - Copy directly to the clipboard.
 - Edit without rewriting whitespace.
 - Quick-save with `Cmd/Ctrl + Enter`.
+- Automatically restore unfinished quick-capture drafts after switching panels or refreshing; clear them only after a successful save.
 - Keep three timestamped backups and recover from a damaged main store.
 
 Local data is stored at:
@@ -129,7 +130,7 @@ lark-cli auth login --recommend
 
 ## Privacy
 
-The primary prompt store is local. The plugin contacts Feishu/Lark only when you configure and use cloud sync. Import links cannot access localhost or private-network addresses.
+The primary prompt store is local. Unfinished quick-capture drafts stay in the current Web client's `localStorage` and never trigger cloud sync. The plugin contacts Feishu/Lark only when you configure and use cloud sync. Import links cannot access localhost or private-network addresses.
 
 ## Development
 
