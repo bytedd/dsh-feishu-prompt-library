@@ -114,7 +114,7 @@ function libraryMarkup() {
         <aside class="pv-pro-sidebar">
           <p class="pv-pro-eyebrow">LIBRARY / 工作区</p>
           <button class="pv-pro-overview">
-            <span class="pv-pro-overview-icon"><i></i><i></i><i></i><i></i></span>
+            <span class="pv-pro-overview-icon"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"></svg></span>
             <span>
               <span class="pv-pro-overview-title">全部提示词</span>
               <span class="pv-pro-overview-subtitle">ALL SAVED PROMPTS</span>

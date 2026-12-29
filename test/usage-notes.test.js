@@ -332,6 +332,16 @@ test('client renders integrated overview workspace switcher and usage notes help
   assert.equal(nodeByClass(notesRail, 'pv-pro-pinned-filter'), null)
   assert.deepEqual(nodeByClass(notesRail, 'pv-pro-overview-split').props.children.map((tab) => tab.props['data-workspace-mode']), ['prompts', 'notes'])
 
+  for (const rail of [tree, notesRail]) {
+    for (const tab of nodeByClass(rail, 'pv-pro-overview-split').props.children) {
+      const iconWrap = nodeByClass(tab, 'pv-pro-overview-icon')
+      assert.equal(iconWrap.props.className, 'pv-pro-overview-icon')
+      assert.equal(iconWrap.props.children.type, 'svg')
+      assert.equal(iconWrap.props.children.props.width, 16)
+      assert.equal(iconWrap.props.children.props.height, 16)
+    }
+  }
+
   const extracted = client.extractInlineTags('第一行用 #ff0000 和 #include 以及 #1\n第二行总结 #编程 #Claude #编程')
   assert.equal(extracted.content, '第一行用 #ff0000 和 #include 以及 #1\n第二行总结')
   assert.deepEqual(Array.from(extracted.tags), ['编程', 'Claude'])

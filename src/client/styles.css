@@ -291,7 +291,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
-.pv-pro-overview-note-icon { display: grid; place-items: center; grid-template-columns: none; grid-template-rows: none; }
 .pv-pro-notenavcount { color: var(--faint); font-size: var(--pv-font-2xs); font-variant-numeric: tabular-nums; }
 .pv-pro-notenavempty { margin: 8px 10px 0; color: var(--faint); font-size: var(--pv-font-2xs); line-height: 1.6; }
 .pv-pro-notetagsection { margin-top: 10px; }
@@ -333,18 +332,15 @@
   backdrop-filter: none;
 }
 .pv-pro-overview-icon {
-  display: grid;
-  grid-template-columns: repeat(2, 5px);
-  grid-template-rows: repeat(2, 5px);
-  place-content: center;
-  gap: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 26px;
   height: 26px;
   color: var(--accent);
   border-radius: 10px;
   background: var(--accent-soft);
 }
-.pv-pro-overview-icon i { width: 5px; height: 5px; border-radius: 1.5px; background: currentColor; }
 .pv-pro-overview.active .pv-pro-overview-icon {
   color: var(--accent-deep);
   background: color-mix(in srgb, var(--accent) 12%, transparent);

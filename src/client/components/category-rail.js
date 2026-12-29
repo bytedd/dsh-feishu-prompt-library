@@ -125,12 +125,8 @@ function CategoryRail(props) {
       title: (nextMode === 'notes' ? '使用手记' : '提示词') + '（' + count + ' 条）',
       onClick: () => selectWorkspace(nextMode),
     },
-    h('span', {
-      className: 'pv-pro-overview-icon' + (nextMode === 'notes' ? ' pv-pro-overview-note-icon' : ''),
-      'aria-hidden': 'true',
-    }, nextMode === 'notes'
-      ? h(Icon, { name: iconName, size: 22 })
-      : [h('i', { key: 'a' }), h('i', { key: 'b' }), h('i', { key: 'c' }), h('i', { key: 'd' })]),
+    h('span', { className: 'pv-pro-overview-icon', 'aria-hidden': 'true' },
+      h(Icon, { name: iconName, size: 16 })),
     h('span', { className: 'pv-pro-overview-title' }, selected
       ? (nextMode === 'notes' ? '全部手记' : '全部提示词')
       : label))

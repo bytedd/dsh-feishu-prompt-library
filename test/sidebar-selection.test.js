@@ -71,7 +71,7 @@ function buildSelectionProbeHtml(css) {
   <div class="pv-pro">
     <aside class="pv-pro-sidebar">
       <button class="pv-pro-overview active" data-destination="all" type="button">
-        <span class="pv-pro-overview-icon"><i></i><i></i><i></i><i></i></span>
+        <span class="pv-pro-overview-icon"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"></svg></span>
         <span><span class="pv-pro-overview-title">全部提示词</span></span>
       </button>
       <div class="pv-pro-catlist">
@@ -220,7 +220,7 @@ test('active sidebar controls keep their selected surface while hovered', {
         <div class="pv-pro">
           <aside class="pv-pro-sidebar">
             <button class="pv-pro-overview active" type="button">
-              <span class="pv-pro-overview-icon"><i></i><i></i><i></i><i></i></span>
+              <span class="pv-pro-overview-icon"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"></svg></span>
               <span><span class="pv-pro-overview-title">全部提示词</span></span>
             </button>
             <div class="pv-pro-catlist">
