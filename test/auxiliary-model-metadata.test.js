@@ -54,9 +54,17 @@ test('runAuxiliaryLlmCall prefers DSH auxiliary slot and calls prepareCall witho
       return ['fallback-provider']
     },
     async prepareCall(config, _signal, configure) {
-      prepared.push({ config, configure })
+      const resolvedConfig = { ...config, reasoningEffort: 'low' }
+      prepared.push({ config, resolvedConfig, configure })
       return {
+        config: resolvedConfig,
         stream(req) {
+          if (req.provider !== resolvedConfig.provider
+            || req.model !== resolvedConfig.model
+            || req.maxTokens !== resolvedConfig.maxTokens
+            || req.reasoningEffort !== resolvedConfig.reasoningEffort) {
+            throw new Error('prepared LLM call config changed before adapter dispatch')
+          }
           prepared[prepared.length - 1].streamReq = req
           return (async function* () {
             yield { type: 'text-delta', text: '{"title":"辅助标题","categoryId":"cat-1"}' }
