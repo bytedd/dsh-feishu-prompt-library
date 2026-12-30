@@ -17,9 +17,11 @@ Prompt collections usually fail at the point of use: the prompt is stored somewh
 This plugin keeps the working copy inside DSH:
 
 - **Fast access** — search the local library and copy a prompt without switching apps.
+- **Prompts + Usage Notes** — switch cleanly between Prompts and Usage Notes (`使用手记`) with a unified multi-column card grid, independent folders, inline `#tag` extraction, pinning, `/save-note`, and one-click promote-to-prompt.
+- **Shared DSH 0.4.0 Auxiliary AI Model** — one shared auxiliary model slot (`Feishu Prompt Library AI`) powers automatic title/category generation for both prompts and usage notes, `/save-note`, and `/organize-prompt`, with safe failure alerts instead of silent fallback.
 - **Exact formatting** — line breaks, indentation, spaces and tabs are preserved.
 - **Local first** — the library remains usable offline and does not require Feishu.
-- **Cloud mirror** — changed prompts sync automatically to Feishu/Lark Base.
+- **Cloud mirror** — changed prompts and usage notes sync automatically to Feishu/Lark Base with rolling disaster-recovery snapshots.
 - **Smart import** — turn an article, video or image link into an editable prompt draft.
 
 ## Quick start
@@ -44,17 +46,20 @@ dsh plugin --profile desktop add dsh-feishu-prompt-library
 
 Quit DSH completely and reopen it. The **Feishu Prompt Library** entry will appear in the sidebar.
 
-The local library works immediately. Feishu sync is optional and requires `lark-cli`.
+The local library works immediately. Feishu sync is optional and requires `lark-cli`. To pick a dedicated auxiliary model for AI title/category generation and smart import, configure **Feishu Prompt Library AI** in DSH's auxiliary model settings.
 
-## Manage prompts locally
+To upgrade an existing installation in DSH, remove the plugin first and reinstall `@latest` (removing the plugin never deletes local data under `~/.dsh/feishu-prompt-library/`).
 
-- Organize prompts into folders.
+## Manage prompts and usage notes locally
+
+- Organize prompts and usage notes into independent folders, with a virtual "Uncategorized" group shown whenever uncategorized items exist.
+- Leave title or folder blank on save to let the shared auxiliary AI model fill them in automatically; if AI fails (offline, quota exceeded, timeout), an alert dialog explains why and saves the item with unset title/category.
 - Search titles, body text and tags.
 - Copy directly to the clipboard.
 - Edit without rewriting whitespace.
-- Quick-save with `Cmd/Ctrl + Enter`.
+- Quick-save with `Cmd/Ctrl + Enter` from the enlarged bottom capture area.
 - Automatically restore unfinished quick-capture drafts after switching panels or refreshing; clear them only after a successful save.
-- Keep three timestamped backups and recover from a damaged main store.
+- Keep three rolling backups for normal saves, local overwrite snapshots (`overwrite-backup.*.json`), and remote overwrite snapshots (`remote-backup.*.json`), with one-click restore under Settings.
 
 Local data is stored at:
 
@@ -123,18 +128,19 @@ lark-cli auth login --recommend
 
 ## Requirements
 
-- DSH `>= 0.3.0-rc.1`
+- DSH `>= 0.4.0`
 - Node.js `^22.19.0 || >=24.0.0`
 - macOS, Linux or Windows
 - `lark-cli` only when Feishu/Lark sync is enabled
 
 ## Privacy
 
-The primary prompt store is local. Unfinished quick-capture drafts stay in the current Web client's `localStorage` and never trigger cloud sync. The plugin contacts Feishu/Lark only when you configure and use cloud sync. Import links cannot access localhost or private-network addresses.
+The primary prompt and usage-note store is local. Unfinished quick-capture drafts stay in the current Web client's `localStorage` and never trigger cloud sync. The plugin contacts Feishu/Lark only when you configure and use cloud sync. Import links cannot access localhost or private-network addresses.
 
 ## Development
 
 ```bash
+npm run build:client
 npm test
 npm run check
 npm pack --dry-run

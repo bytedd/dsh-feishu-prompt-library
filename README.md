@@ -23,9 +23,9 @@ dsh plugin --profile desktop add dsh-feishu-prompt-library
 ```
 
 2. 完全退出并重新打开 DSH。
-3. 点击左侧栏「飞书云词库」。不配置飞书也能直接使用本地词库。
+3. 点击左侧栏「飞书云词库」。不配置飞书也能直接使用本地词库；如需自定义 AI 自动命名与整理所用的模型，可在 DSH 的辅助模型设置里为 **「飞书云词库 AI」** 指定模型。
 
-macOS 如果找不到 `dsh`，请使用[完整安装命令](#macos)；更新时把包名换成 `dsh-feishu-prompt-library@latest`。
+macOS 如果找不到 `dsh`，请使用[完整安装命令](#macos)；升级第三方插件时需先卸载再重新安装（不会影响本地数据），详见[更新插件](#更新插件)。
 
 ## 三个最常用的场景
 
@@ -89,8 +89,9 @@ macOS 如果找不到 `dsh`，请使用[完整安装命令](#macos)；更新时�
 ## 核心能力
 
 - **即时打开**：点击侧栏后先读本地数据，飞书检测和同步在后台执行。
-- **双工作区切换**：侧栏顶部采用固定顺序的双入口，一键在「提示词」与「使用手记」间无感切换；使用手记支持独立目录、标题、`#标签` 自动提取、置顶、`/save-note` 快捷记录与一键转为提示词，并自动同步到飞书保留数据表「使用手记」。
-- **格式保真**：编辑、新建和快速收藏都不改写正文格式。
+- **双工作区与统一卡片 UI**：侧栏顶部固定双入口，一键在「提示词」与「使用手记」间无感切换；两侧采用统一的多列等高网格卡片与对齐的底部快捷输入区，支持独立目录、未分类虚拟分组（仅存在未分类条目时显示）、`#标签` 自动提取、置顶、`/save-note` 快捷记录与一键转为提示词，并自动同步到飞书保留数据表「使用手记」。
+- **DSH 0.4.0 共享辅助 AI 模型**：全项目共用一个 DSH 辅助模型配置项（**「飞书云词库 AI」**），统一驱动提示词与随手记留空保存时的 AI 自动生成标题与分类、`/save-note` 自动命名归类以及 `/organize-prompt` 智能整理；未配置辅助模型时自动退化到默认可用模型；网络异常或模型额度不足导致失败时弹窗提示原因，并按未设置标题和分类保存，不会静默丢数据。
+- **格式保真**：编辑、新建和快速收藏都不改写正文格式；底部快捷输入区提供更大的正文编辑空间。
 - **草稿恢复**：提示词与手记的底部快速输入区分别自动保存未完成草稿；切换插件、应用或刷新后可继续输入，正式保存成功后自动清除。
 - **快捷操作**：复制直接可见；提示词与手记均支持双击卡片编辑；删除需要二次确认。
 - **本地优先**：本地 `store.json` 是主要工作副本，离线也能完整使用。
@@ -144,13 +145,16 @@ dsh plugin --profile desktop add dsh-feishu-prompt-library
 
 #### 更新插件
 
-项目发布新版本后，执行：
+DSH 升级第三方插件需先卸载旧版再安装新版（**卸载不会删除 `~/.dsh/feishu-prompt-library/` 中的本地词库、手记和备份**）：
+
+- **界面方式**：在 DSH「插件」列表先卸载「飞书云词库」，再点击「添加插件」输入 `dsh-feishu-prompt-library@latest`（新版本刚发布若镜像源尚未同步，可将安装源切换为 npm 官方源）。
+- **终端方式（macOS）**：
 
 ```bash
-dsh plugin --profile desktop add dsh-feishu-prompt-library@latest
+npm_config_registry=https://registry.npmjs.org "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop remove dsh-feishu-prompt-library && npm_config_registry=https://registry.npmjs.org "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-feishu-prompt-library@latest
 ```
 
-然后完全退出并重新打开 DSH。
+Linux / Windows 将命令中的 DSH 完整路径替换为 `dsh` 即可。更新完成后**完全退出并重新打开 DSH**。
 
 #### 卸载插件
 
@@ -189,7 +193,7 @@ dsh plugin --profile desktop add "link:C:\absolute\path\to\dsh-feishu-prompt-lib
 
 ### 环境要求
 
-- DSH `>= 0.3.0-rc.1`
+- DSH `>= 0.4.0`
 - Node.js `^22.19.0 || >=24.0.0`
 - 飞书同步需要 `lark-cli`，并支持 `base` 命令
 
@@ -338,7 +342,7 @@ Windows：
 | Web Client | `./client` 导出，`dsh.client.platform = web` |
 | 左侧栏入口 | `sidebar.panellist` |
 | 主页面 | `main` slot |
-| Bundle 行 | `feishu-prompt-library` |
+| Bundle 行 | `feishu-prompt-library`、`auxiliary-model-feishu-prompt-library`（`@deepseek-ai/dsh-auxiliary-model/slot`） |
 | Host API | `/feishu-prompt-library/api` |
 | 支持平台 | macOS、Windows、Linux |
 
@@ -346,9 +350,10 @@ Windows：
 
 ## 开发
 
-插件使用原生 ESM Host 和 classic-script Web Client，无需构建步骤。
+插件使用原生 ESM Host（`lib/`）与模块化 Web Client 源码（`src/client/`）；修改 `src/client/` 后通过 `npm run build:client` 重新生成 `lib/client.js`：
 
 ```bash
+npm run build:client
 npm test
 npm run check
 npm pack --dry-run
@@ -375,10 +380,12 @@ node --test test/responsive-layout.test.js
 
 ```text
 dsh-feishu-prompt-library/
-├── lib/index.js              # Host：本地存储、CLI、飞书 Base API
-├── lib/client.js             # Web：React 页面与交互
+├── lib/index.js              # Host：本地存储、CLI、飞书 Base API 与共享辅助模型接入
+├── lib/llm-utils.js          # DSH 0.4.0 共享辅助模型槽位与调用封装
+├── lib/client.js             # Web：构建后的客户端产物（由 src/client/ 生成）
 ├── lib/import-*.js           # 智能导入：草稿、数据源与模型整理
-├── scripts/                  # 跨平台测试与语法扫描
+├── src/client/               # Web 源码：React 组件、API 与统一样式表
+├── scripts/                  # 客户端构建、跨平台测试与语法扫描
 ├── locale/                   # 中英文元数据
 ├── docs/                     # 插件详情、交互图和设计文档
 ├── test/                     # 回归测试
