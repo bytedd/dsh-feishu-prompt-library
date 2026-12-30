@@ -692,101 +692,33 @@ body[data-ds-dark-theme] .pv-pro-snapbadge.remote { color: #efd3a7; background: 
 .pv-pro-cardmenu button.danger { color: var(--danger); }
 .pv-pro-cardmenu button.danger:hover { background: var(--danger-soft); }
 .pv-pro-menudivider { height: 1px; margin: 4px 5px; background: var(--line); }
-.pv-pro-notelist {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 820px;
-}
-.pv-pro-notecard {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  padding: 16px 18px 15px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--card);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent) inset;
-  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
-}
-.pv-pro-notecard:hover {
-  z-index: 3;
-  border-color: var(--line-strong);
-  box-shadow: 0 10px 26px rgba(26, 31, 36, .07);
-}
-.pv-pro-notecard.open { z-index: 25; }
 .pv-pro-notecard.pinned {
   border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent-pale) 45%, var(--card)) 0%, var(--card) 68px);
 }
-.pv-pro-notetop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 26px;
-}
 .pv-pro-notemeta {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
+  overflow: hidden;
 }
 .pv-pro-notepinbadge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
+  gap: 3px;
+  flex: 0 0 auto;
+  padding: 1px 6px;
   color: var(--accent-deep);
-  border-radius: 6px;
+  border-radius: 5px;
   background: var(--accent-soft);
   font-size: var(--pv-font-2xs);
   font-weight: 700;
+  line-height: 1.4;
 }
-.pv-pro-notetime {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--faint);
-  font-size: var(--pv-font-2xs);
-  white-space: nowrap;
-}
-.pv-pro-noteactions {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.pv-pro-noteactions .pv-pro-cardaction.copy { margin-right: 0; }
-.pv-pro-noteactions .pv-pro-cardaction.more { margin-left: 0; }
-.pv-pro-noteactions .pv-pro-cardaction.note-pin { width: 28px; padding: 0; }
-.pv-pro-noteactions .pv-pro-cardaction.note-pin.active { color: var(--accent); background: var(--accent-pale); }
-.pv-pro-notecard .pv-pro-cardmenu { top: 44px; bottom: auto; right: 14px; }
-.pv-pro-notetitle {
-  margin: 0;
-  color: var(--ink);
-  font-family: var(--serif);
-  font-size: 1.0625rem;
-  font-weight: 620;
-  line-height: 1.38;
-  overflow-wrap: anywhere;
-}
-.pv-pro-notebody {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--pv-font-sm);
-  line-height: 1.75;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  tab-size: 2;
-}
-.pv-pro-notetags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding-top: 2px;
-}
+.pv-pro-notecard .pv-pro-cardaction.more { margin-left: 0; }
+.pv-pro-cardaction.note-pin { width: 28px; padding: 0; }
+.pv-pro-cardaction.note-pin.active { color: var(--accent); background: var(--accent-pale); }
 .pv-pro-notetag {
   cursor: pointer;
   transition: border-color .14s ease, background .14s ease, color .14s ease;
@@ -844,7 +776,7 @@ body[data-ds-dark-theme] .pv-pro-snapbadge.remote { color: #efd3a7; background: 
 .pv-pro-input:focus, .pv-pro-textarea:focus { border-color: #9eb9a8; box-shadow: 0 0 0 3px rgba(34, 107, 87, .07); }
 .pv-pro-capturetitle { grid-column: 1 / -1; min-height: max(34px, var(--pv-control-sm)); border-color: var(--line); background: var(--paper-deep); }
 .pv-pro-capturetags, .pv-pro-capture .pv-pro-select.small .pv-pro-select-trigger { min-height: max(34px, var(--pv-control-sm)); border-color: var(--line); background: var(--paper-deep); }
-.pv-pro-capture textarea { grid-column: 1 / -1; }
+.pv-pro-capture textarea { grid-column: 1 / -1; min-height: 148px; max-height: 42vh; }
 
 .pv-pro-select { position: relative; min-width: 0; }
 .pv-pro-select-trigger {
@@ -1190,6 +1122,7 @@ body[data-ds-dark-theme] .pv-pro-snapbadge.remote { color: #efd3a7; background: 
   .pv-pro-card { min-height: 0; padding: 16px 16px 12px; }
   .pv-pro-cardtitle { font-size: 1.0625rem; }
   .pv-pro-capture { padding: 7px; }
+  .pv-pro-capture textarea { min-height: 120px; }
   .pv-pro-dialoghead,
   .pv-pro-drawerbody,
   .pv-pro-dialogfoot { padding-right: 16px; padding-left: 16px; }

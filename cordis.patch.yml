@@ -1,5 +1,9 @@
 # Bundle patch layer: this row loads the package main entry as the host half;
 # the dsh.client declaration makes the web app load its ./client bundle.
+# The auxiliary-model slot row exposes a single shared model/effort override
+# under Plugins -> Feishu Prompt Library -> Settings in DSH 0.4+.
 - insert:
     - id: feishu-prompt-library
       name: dsh-feishu-prompt-library
+    - id: auxiliary-model-feishu-prompt-library
+      name: '@deepseek-ai/dsh-auxiliary-model/slot'

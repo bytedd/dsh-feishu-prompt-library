@@ -265,6 +265,9 @@ test('note capture clears its draft only after a successful save', async () => {
   const requests = []
   const { client, createRuntime } = loadClient(storage, async (url, options) => {
     requests.push({ url, body: JSON.parse(options.body) })
+    if (String(url).endsWith('/metadata')) {
+      return { ok: true, json: async () => ({ ok: true, title: 'AI手记标题', categoryId: 'cat-dev', source: 'ai' }) }
+    }
     if (shouldFail) throw new Error('offline')
     return { ok: true, json: async () => ({ ok: true, state: { prompts: [], revision: 1 } }) }
   })
@@ -279,9 +282,12 @@ test('note capture clears its draft only after a successful save', async () => {
 
   shouldFail = false
   await buttonByText(tree, '记录').props.onClick()
-  assert.equal(requests.length, 2)
-  assert.equal(requests[1].body.note.content, '保留这条未完成手记')
-  assert.deepEqual(requests[1].body.note.tags, ['编程'])
+  const noteSaves = requests.filter((req) => String(req.url).endsWith('/note'))
+  assert.equal(noteSaves.length, 2)
+  assert.equal(noteSaves[1].body.note.content, '保留这条未完成手记')
+  assert.equal(noteSaves[1].body.note.title, 'AI手记标题')
+  assert.equal(noteSaves[1].body.note.categoryId, 'cat-dev')
+  assert.deepEqual(noteSaves[1].body.note.tags, ['编程'])
   assert.equal(client.readCaptureDraft('note'), null)
   tree = runtime.render()
   assert.equal(nodeByClass(tree, 'pv-pro-textarea').props.value, '')
@@ -292,9 +298,17 @@ test('note capture clears its draft only after a successful save', async () => {
 test('prompt capture keeps edits made while a save is in flight', async () => {
   const storage = createStorage()
   let finishRequest
-  const { client, createRuntime } = loadClient(storage, () => new Promise((resolve) => {
-    finishRequest = () => resolve({ ok: true, json: async () => ({ ok: true, state: { prompts: [], revision: 1 } }) })
-  }))
+  let markStarted
+  const requestStarted = new Promise((resolve) => { markStarted = resolve })
+  const { client, createRuntime } = loadClient(storage, (url) => {
+    if (String(url).endsWith('/metadata')) {
+      return Promise.resolve({ ok: true, json: async () => ({ ok: true, title: '', categoryId: 'cat-dev', source: 'ai' }) })
+    }
+    return new Promise((resolve) => {
+      finishRequest = () => resolve({ ok: true, json: async () => ({ ok: true, state: { prompts: [], revision: 1 } }) })
+      markStarted()
+    })
+  })
   const runtime = createRuntime(client.QuickCapture, captureProps())
   let tree = runtime.render()
   nodeByClass(tree, 'pv-pro-capturetrigger').props.onClick()
@@ -303,6 +317,7 @@ test('prompt capture keeps edits made while a save is in flight', async () => {
   nodeByClass(tree, 'pv-pro-textarea').props.onChange({ target: { value: '提交时的正文' } })
   tree = runtime.render()
   const saving = nodeByClass(tree, 'pv-pro-capture').props.onSubmit({ preventDefault() {} })
+  await requestStarted
 
   nodeByClass(tree, 'pv-pro-textarea').props.onChange({ target: { value: '保存期间继续输入的正文' } })
   tree = runtime.render()
@@ -319,9 +334,17 @@ test('prompt capture keeps edits made while a save is in flight', async () => {
 test('note capture keeps edits made while a save is in flight', async () => {
   const storage = createStorage()
   let finishRequest
-  const { client, createRuntime } = loadClient(storage, () => new Promise((resolve) => {
-    finishRequest = () => resolve({ ok: true, json: async () => ({ ok: true, state: { prompts: [], revision: 1 } }) })
-  }))
+  let markStarted
+  const requestStarted = new Promise((resolve) => { markStarted = resolve })
+  const { client, createRuntime } = loadClient(storage, (url) => {
+    if (String(url).endsWith('/metadata')) {
+      return Promise.resolve({ ok: true, json: async () => ({ ok: true, title: 'AI标题', categoryId: 'cat-dev', source: 'ai' }) })
+    }
+    return new Promise((resolve) => {
+      finishRequest = () => resolve({ ok: true, json: async () => ({ ok: true, state: { prompts: [], revision: 1 } }) })
+      markStarted()
+    })
+  })
   const runtime = createRuntime(client.NoteQuickCapture, captureProps())
   let tree = runtime.render()
   nodeByClass(tree, 'pv-pro-capturetrigger').props.onClick()
@@ -329,6 +352,7 @@ test('note capture keeps edits made while a save is in flight', async () => {
   nodeByClass(tree, 'pv-pro-textarea').props.onChange({ target: { value: '提交时的手记' } })
   tree = runtime.render()
   const saving = buttonByText(tree, '记录').props.onClick()
+  await requestStarted
 
   nodeByClass(tree, 'pv-pro-textarea').props.onChange({ target: { value: '保存期间新增的手记 #保留' } })
   tree = runtime.render()

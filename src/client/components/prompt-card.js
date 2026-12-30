@@ -134,18 +134,19 @@ function QuickCapture(props) {
     busyRef.current = true
     setBusy(true)
     try {
-      if (!payload.title) {
+      var aiFailure = null
+      if (!payload.title || (!payload.categoryId && hasSelectableCategories(props.categoryOptions))) {
         setGenerating(true)
         try {
-          var generated = await api('/title', { content: payload.content })
-          payload.title = (generated && generated.title) || ''
-        } catch (_) {
-          payload.title = payload.content.split('\n').map((line) => line.trim()).filter(Boolean)[0] || ''
+          var enriched = await enrichMissingMetadata('prompt', payload, props.categoryOptions)
+          payload.title = enriched.title
+          payload.categoryId = enriched.categoryId
+          if (enriched.aiFailed) aiFailure = formatAiMetadataFailure('prompt', enriched.aiError)
         } finally {
           setGenerating(false)
         }
       }
-      payload.title = payload.title.slice(0, 30) || '未命名提示词'
+      payload.title = String(payload.title || '').slice(0, 30)
       var data = await api('/prompt', { prompt: payload })
       if (data.state) props.onState(data.state)
       if (draftPersistence.clearIfCurrent(submittedDraft)) {
@@ -153,9 +154,12 @@ function QuickCapture(props) {
         setContent('')
         setTags('')
         setExpanded(false)
-        props.onToast('已收藏并同步')
+        props.onToast(aiFailure ? '已按未设置标题和分类保存' : '已收藏并同步')
       } else {
         props.onToast('提示词已收藏，后续编辑已保留为草稿')
+      }
+      if (aiFailure && typeof props.onAiFailure === 'function') {
+        props.onAiFailure(aiFailure)
       }
     } catch (error) {
       props.onToast('保存失败：' + error.message)
@@ -176,9 +180,9 @@ function QuickCapture(props) {
       },
       h('span', null, expanded ? '补充标题、标签和正文' : '快速收藏一段提示词'),
       h('span', { className: 'pv-pro-shortcut' }, props.shortcutSave)),
-      h('button', { className: 'pv-pro-btn primary', type: 'submit', disabled: busy }, busy ? (generating ? '生成标题…' : '保存中…') : '保存')),
+      h('button', { className: 'pv-pro-btn primary', type: 'submit', disabled: busy }, busy ? (generating ? 'AI 生成中…' : '保存中…') : '保存')),
     h('div', { className: 'pv-pro-capturefields' },
-      h('input', { className: 'pv-pro-input pv-pro-capturetitle', placeholder: '标题（可留空，自动从正文生成）', value: title, onChange: (event) => setTitle(event.target.value) }),
+      h('input', { className: 'pv-pro-input pv-pro-capturetitle', placeholder: '标题（可留空，保存时由 AI 自动生成标题和分类）', value: title, onChange: (event) => setTitle(event.target.value) }),
       h('input', { className: 'pv-pro-input pv-pro-capturetags', placeholder: '标签，用逗号分隔', value: tags, onChange: (event) => setTags(event.target.value) }),
       h(ChoiceSelect, { value: categoryId, options: props.categoryOptions, onChange: setCategoryId, up: true, small: true, label: '收藏到目录' }),
       h('textarea', {

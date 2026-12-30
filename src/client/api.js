@@ -25,6 +25,69 @@ async function api(path, body) {
   return data || { ok: false, message: '服务返回了空响应' }
 }
 
+function hasSelectableCategories(categoryOptions) {
+  var list = Array.isArray(categoryOptions) ? categoryOptions : []
+  for (var i = 0; i < list.length; i += 1) {
+    if (list[i] && String(list[i].value || '').trim()) return true
+  }
+  return false
+}
+
+function formatAiMetadataFailure(kind, error) {
+  var noun = kind === 'note' ? '使用手记' : '提示词'
+  var detail = String(error || '').trim()
+  return {
+    title: 'AI 自动生成标题和分类失败',
+    description: '这条' + noun + '已按未设置标题和分类保存。'
+      + (detail ? '失败原因：' + detail + '。' : '')
+      + '请检查网络连接，或确认 DSH 辅助 AI 模型配置与额度后稍后手动补充。',
+  }
+}
+
+async function enrichMissingMetadata(kind, payload, categoryOptions) {
+  var item = payload || {}
+  var needTitle = !String(item.title || '').trim()
+  var needCategory = !String(item.categoryId || '').trim() && hasSelectableCategories(categoryOptions)
+  if (!needTitle && !needCategory) {
+    return {
+      title: String(item.title || '').trim(),
+      categoryId: String(item.categoryId || '').trim(),
+      aiFailed: false,
+      aiError: '',
+    }
+  }
+  try {
+    var generated = await api('/metadata', {
+      kind: kind === 'note' ? 'note' : 'prompt',
+      content: item.content,
+      needTitle: needTitle,
+      needCategory: needCategory,
+    })
+    if (!generated || generated.ok !== true) {
+      return {
+        title: String(item.title || '').trim(),
+        categoryId: String(item.categoryId || '').trim(),
+        aiFailed: true,
+        aiError: (generated && (generated.error || generated.message)) || '辅助 AI 模型暂不可用',
+      }
+    }
+    var maxTitleLen = kind === 'note' ? 80 : 30
+    return {
+      title: needTitle ? String(generated.title || '').trim().slice(0, maxTitleLen) : String(item.title || '').trim(),
+      categoryId: needCategory ? String(generated.categoryId || '').trim() : String(item.categoryId || '').trim(),
+      aiFailed: false,
+      aiError: '',
+    }
+  } catch (error) {
+    return {
+      title: String(item.title || '').trim(),
+      categoryId: String(item.categoryId || '').trim(),
+      aiFailed: true,
+      aiError: (error && error.message) ? String(error.message) : '网络异常或服务不可用',
+    }
+  }
+}
+
 var UNCATEGORIZED_ID = '__uncategorized__'
 
 function buildCategoryIdSet(categories) {

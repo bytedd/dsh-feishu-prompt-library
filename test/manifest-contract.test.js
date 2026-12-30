@@ -16,10 +16,13 @@ test('published package satisfies the DSH bundle and client contract', async () 
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml')
   assert.deepEqual(manifest.dsh.bundle.platforms, ['darwin', 'linux', 'win32'])
   assert.equal(manifest.dsh.client.platform, 'web')
+  assert.equal(manifest.engines.dsh, '>=0.4.0')
   assert.ok(manifest.exports['./client'])
   assert.ok(manifest.exports['./cordis.patch.yml'])
   assert.match(patch, /id: feishu-prompt-library/)
   assert.match(patch, new RegExp(`name: ${manifest.name}`))
+  assert.match(patch, /id: auxiliary-model-feishu-prompt-library/)
+  assert.match(patch, /name: '@deepseek-ai\/dsh-auxiliary-model\/slot'/)
 
   for (const localeName of ['zh', 'en']) {
     const locale = JSON.parse(await readFile(path.join(root, 'locale', `${localeName}.json`), 'utf8'))

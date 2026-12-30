@@ -26,6 +26,9 @@ function App() {
   var confirmBusyHook = useState(false)
   var confirmBusy = confirmBusyHook[0]
   var setConfirmBusy = confirmBusyHook[1]
+  var aiAlertHook = useState(null)
+  var aiAlertDialog = aiAlertHook[0]
+  var setAiAlertDialog = aiAlertHook[1]
   var noticeHook = useState('')
   var notice = noticeHook[0]
   var setNotice = noticeHook[1]
@@ -290,21 +293,23 @@ function App() {
         toast('正文不能为空')
         return
       }
-      var title = input.title
-      if (!title) {
-        try {
-          var generated = await api('/title', { content: input.content })
-          title = (generated && generated.title) || ''
-        } catch (_) {
-          title = String(input.content || '').split('\n').map((line) => line.trim()).filter(Boolean)[0] || ''
-        }
+      var payload = buildPromptPayload(input)
+      var aiFailure = null
+      if (!payload.title || (!payload.categoryId && hasSelectableCategories(categoryOptions))) {
+        var enriched = await enrichMissingMetadata('prompt', payload, categoryOptions)
+        payload.title = enriched.title
+        payload.categoryId = enriched.categoryId
+        if (enriched.aiFailed) aiFailure = formatAiMetadataFailure('prompt', enriched.aiError)
       }
       var promoted = Boolean(editor && editor.promotedFromNote)
-      var payload = { ...input, title: String(title || '未命名提示词').slice(0, 30) }
+      payload.title = String(payload.title || '').slice(0, 30)
       var data = await api('/prompt', { prompt: payload })
       if (data.state) applyState(data.state)
       setEditor(null)
-      if (promoted) {
+      if (aiFailure) {
+        toast('已按未设置标题和分类保存')
+        setAiAlertDialog(aiFailure)
+      } else if (promoted) {
         setMode('prompts')
         toast('已转为提示词并保存到词库')
       } else {
@@ -322,10 +327,22 @@ function App() {
         return
       }
       var payload = buildNotePayload(input)
+      var aiFailure = null
+      if (!payload.title || (!payload.categoryId && hasSelectableCategories(noteCategoryOptions))) {
+        var enriched = await enrichMissingMetadata('note', payload, noteCategoryOptions)
+        payload.title = enriched.title
+        payload.categoryId = enriched.categoryId
+        if (enriched.aiFailed) aiFailure = formatAiMetadataFailure('note', enriched.aiError)
+      }
       var data = await api('/note', { note: payload })
       if (data.state) applyState(data.state)
       setNoteEditor(null)
-      toast(input.id ? '手记已更新' : '已记入使用手记')
+      if (aiFailure) {
+        toast('已按未设置标题和分类保存')
+        setAiAlertDialog(aiFailure)
+      } else {
+        toast(input.id ? '手记已更新' : '已记入使用手记')
+      }
     } catch (error) {
       toast('保存失败：' + error.message)
     }
@@ -727,6 +744,7 @@ function App() {
             shortcutSave: shortcutSave,
             onState: (next) => applyState(next),
             onToast: toast,
+            onAiFailure: setAiAlertDialog,
           }))
         : h('main', { className: 'pv-pro-main' },
           h('div', { className: 'pv-pro-scroll' },
@@ -745,10 +763,11 @@ function App() {
                 }, '清除标签筛选')
                 : null),
             visibleNotes.length
-              ? h('section', { className: 'pv-pro-notelist' },
-                visibleNotes.map((note) => h(NoteCard, {
+              ? h('section', { className: 'pv-pro-grid' },
+                visibleNotes.map((note, index) => h(NoteCard, {
                   key: note.id,
                   note: note,
+                  index: index,
                   categoryName: noteCategoryName(note.categoryId),
                   activeTag: noteFilter.tag,
                   pinning: Boolean(pinningNotes[note.id]),
@@ -771,6 +790,7 @@ function App() {
             shortcutSave: shortcutSave,
             onState: (next) => applyState(next),
             onToast: toast,
+            onAiFailure: setAiAlertDialog,
           }))),
     editor ? h(EditorDrawer, {
       prompt: editor.prompt,
@@ -827,6 +847,11 @@ function App() {
       busy: confirmBusy,
       onCancel: () => setConfirmDialog(null),
       onConfirm: deleteConfirmed,
+    }) : null,
+    aiAlertDialog ? h(NoticeDialog, {
+      title: aiAlertDialog.title,
+      description: aiAlertDialog.description,
+      onClose: () => setAiAlertDialog(null),
     }) : null,
     notice ? h('div', { className: 'pv-pro-toast', role: 'status' }, notice) : null)
 }
@@ -999,6 +1024,8 @@ exports.clearCaptureDraft = clearCaptureDraft
 exports.restoreCaptureCategory = restoreCaptureCategory
 exports.SettingsDialog = SettingsDialog
 exports.LinkModeDialog = LinkModeDialog
+exports.NoticeDialog = NoticeDialog
+exports.enrichMissingMetadata = enrichMissingMetadata
 exports.shouldCollapseCapture = shouldCollapseCapture
 exports.trapDialogKey = trapDialogKey
 exports.shortcutLabel = shortcutLabel

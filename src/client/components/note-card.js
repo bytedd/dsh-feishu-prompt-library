@@ -2,14 +2,14 @@ function NoteCardMenu(props) {
   var note = props.note
   return h('div', { className: 'pv-pro-cardmenu', role: 'menu' },
     h('button', { type: 'button', role: 'menuitem', onClick: () => { props.onClose(); props.onEdit(note) } },
-      h(Icon, { name: 'edit', size: 13 }), '编辑手记'),
+      h(Icon, { name: 'edit', size: 12 }), '编辑手记'),
     h('button', { type: 'button', role: 'menuitem', onClick: () => { props.onClose(); props.onTogglePin(note) } },
-      h(Icon, { name: 'pin', size: 13 }), note.pinned ? '取消置顶' : '置顶手记'),
+      h(Icon, { name: 'pin', size: 12 }), note.pinned ? '取消置顶' : '置顶手记'),
     h('button', { type: 'button', role: 'menuitem', onClick: () => { props.onClose(); props.onPromote(note) } },
-      h(Icon, { name: 'promote', size: 13 }), '转为提示词'),
+      h(Icon, { name: 'promote', size: 12 }), '转为提示词'),
     h('div', { className: 'pv-pro-menudivider', role: 'separator' }),
     h('button', { type: 'button', role: 'menuitem', className: 'danger', onClick: () => { props.onClose(); props.onDelete(note) } },
-      h(Icon, { name: 'trash', size: 13 }), '删除手记'))
+      h(Icon, { name: 'trash', size: 12 }), '删除手记'))
 }
 
 function NoteCard(props) {
@@ -38,7 +38,7 @@ function NoteCard(props) {
   var tags = Array.isArray(note.tags) ? note.tags : []
 
   return h('article', {
-    className: 'pv-pro-notecard' + (note.pinned ? ' pinned' : '') + (menuOpen ? ' open' : ''),
+    className: 'pv-pro-card pv-pro-notecard' + (note.pinned ? ' pinned' : '') + (menuOpen ? ' open' : ''),
     ref: cardRef,
     onDoubleClick: (event) => {
       if (event && event.target && event.target.closest && event.target.closest('button')) return
@@ -46,53 +46,52 @@ function NoteCard(props) {
     },
     title: '双击编辑',
   },
-  h('div', { className: 'pv-pro-notetop' },
+  h('div', { className: 'pv-pro-cardtop' },
     h('div', { className: 'pv-pro-notemeta' },
       h('span', { className: 'pv-pro-cardcat' }, props.categoryName || '未分类'),
-      note.pinned ? h('span', { className: 'pv-pro-notepinbadge' }, h(Icon, { name: 'pin', size: 11 }), '已置顶') : null,
-      h('span', { className: 'pv-pro-notetime' }, h(Icon, { name: 'clock', size: 11 }), relativeTime(note.updatedAt || note.createdAt))),
-    h('div', { className: 'pv-pro-noteactions' },
-      h('button', {
-        type: 'button',
-        className: 'pv-pro-cardaction note-pin' + (note.pinned ? ' active' : ''),
-        disabled: Boolean(props.pinning),
-        title: note.pinned ? '取消置顶' : '置顶手记',
-        'aria-label': note.pinned ? '取消置顶' : '置顶手记',
-        onClick: () => props.onTogglePin(note),
-      }, h(Icon, { name: 'pin', size: 13 })),
-      h('button', {
-        type: 'button',
-        className: 'pv-pro-cardaction copy',
-        onClick: () => props.onCopy(note),
-      }, h(Icon, { name: 'copy', size: 13 }), '复制'),
-      h('button', {
-        type: 'button',
-        className: 'pv-pro-cardaction more',
-        title: '更多操作',
-        'aria-label': '更多操作',
-        'aria-haspopup': 'menu',
-        'aria-expanded': menuOpen ? 'true' : 'false',
-        onClick: () => setMenuOpen(!menuOpen),
-      }, '⋯'))),
-  note.title ? h('h3', { className: 'pv-pro-notetitle' }, note.title) : null,
-  h('p', { className: 'pv-pro-notebody' }, note.content || ''),
-  tags.length
-    ? h('div', { className: 'pv-pro-notetags' },
-      tags.map((tag) => h('button', {
-        key: tag,
-        type: 'button',
-        className: 'pv-pro-tag pv-pro-notetag' + (props.activeTag === tag ? ' active' : ''),
-        onClick: () => props.onSelectTag && props.onSelectTag(tag),
-      }, '#' + tag)))
-    : null,
-  menuOpen ? h(NoteCardMenu, {
-    note: note,
-    onClose: () => setMenuOpen(false),
-    onEdit: props.onEdit,
-    onTogglePin: props.onTogglePin,
-    onPromote: props.onPromote,
-    onDelete: props.onDelete,
-  }) : null)
+      note.pinned ? h('span', { className: 'pv-pro-notepinbadge' }, h(Icon, { name: 'pin', size: 10 }), '已置顶') : null),
+    h('span', { className: 'pv-pro-cardindex' }, formatCount((Number(props.index) || 0) + 1))),
+  h('h2', { className: 'pv-pro-cardtitle pv-pro-notetitle' }, note.title || '未命名手记'),
+  h('p', { className: 'pv-pro-cardbody' }, note.content || '（空）'),
+  h('div', { className: 'pv-pro-tagrow' },
+    tags.slice(0, 3).map((tag, idx) => h('button', {
+      key: tag + '-' + idx,
+      type: 'button',
+      className: 'pv-pro-tag pv-pro-notetag' + (props.activeTag === tag ? ' active' : ''),
+      onClick: () => props.onSelectTag && props.onSelectTag(tag),
+    }, '#' + tag)),
+    h('span', { className: 'pv-pro-cardmeta' }, h(Icon, { name: 'clock', size: 10 }), relativeTime(note.updatedAt || note.createdAt))),
+  h('div', { className: 'pv-pro-cardactions' },
+    h('button', {
+      type: 'button',
+      className: 'pv-pro-cardaction copy',
+      onClick: () => props.onCopy(note),
+    }, h(Icon, { name: 'copy', size: 12 }), h('span', null, '复制')),
+    h('button', {
+      type: 'button',
+      className: 'pv-pro-cardaction note-pin' + (note.pinned ? ' active' : ''),
+      disabled: Boolean(props.pinning),
+      title: note.pinned ? '取消置顶' : '置顶手记',
+      'aria-label': note.pinned ? '取消置顶' : '置顶手记',
+      onClick: () => props.onTogglePin(note),
+    }, h(Icon, { name: 'pin', size: 12 })),
+    h('button', {
+      type: 'button',
+      className: 'pv-pro-cardaction more',
+      title: '更多操作',
+      'aria-label': '更多操作',
+      'aria-haspopup': 'menu',
+      'aria-expanded': menuOpen ? 'true' : 'false',
+      onClick: () => setMenuOpen(!menuOpen),
+    }, '⋯'),
+    menuOpen ? h(NoteCardMenu, {
+      note: note,
+      onClose: () => setMenuOpen(false),
+      onEdit: props.onEdit,
+      onTogglePin: props.onTogglePin,
+      onPromote: props.onPromote,
+      onDelete: props.onDelete,
+    }) : null))
 }
 
 function NoteQuickCapture(props) {
@@ -118,6 +117,9 @@ function NoteQuickCapture(props) {
   var savingHook = useState(false)
   var saving = savingHook[0]
   var setSaving = savingHook[1]
+  var generatingHook = useState(false)
+  var generating = generatingHook[0]
+  var setGenerating = generatingHook[1]
   var savingRef = useRef(false)
   var boxRef = useRef(null)
   var bodyRef = useRef(null)
@@ -173,6 +175,18 @@ function NoteQuickCapture(props) {
         tags: mergedTags,
         pinned: pinned,
       })
+      var aiFailure = null
+      if (!payload.title || (!payload.categoryId && hasSelectableCategories(props.categoryOptions))) {
+        setGenerating(true)
+        try {
+          var enriched = await enrichMissingMetadata('note', payload, props.categoryOptions)
+          payload.title = enriched.title
+          payload.categoryId = enriched.categoryId
+          if (enriched.aiFailed) aiFailure = formatAiMetadataFailure('note', enriched.aiError)
+        } finally {
+          setGenerating(false)
+        }
+      }
       var data = await api('/note', { note: payload })
       if (data.state) props.onState(data.state)
       if (draftPersistence.clearIfCurrent(submittedDraft)) {
@@ -181,9 +195,12 @@ function NoteQuickCapture(props) {
         setTags('')
         setPinned(false)
         setExpanded(false)
-        props.onToast('已记入使用手记')
+        props.onToast(aiFailure ? '已按未设置标题和分类保存' : '已记入使用手记')
       } else {
         props.onToast('手记已记录，后续编辑已保留为草稿')
+      }
+      if (aiFailure && typeof props.onAiFailure === 'function') {
+        props.onAiFailure(aiFailure)
       }
     } catch (error) {
       props.onToast('保存失败：' + error.message)
@@ -204,11 +221,11 @@ function NoteQuickCapture(props) {
         className: 'pv-pro-btn primary',
         disabled: saving,
         onClick: () => expanded ? save() : open(),
-      }, saving ? '保存中…' : '记录')),
+      }, saving ? (generating ? 'AI 生成中…' : '保存中…') : '记录')),
     h('div', { className: 'pv-pro-capturefields pv-pro-notecapturefields' },
       h('input', {
         className: 'pv-pro-input pv-pro-capturetitle',
-        placeholder: '标题（可选）',
+        placeholder: '标题（可留空，保存时由 AI 自动生成标题和分类）',
         value: title,
         onChange: (event) => setTitle(event.target.value),
       }),

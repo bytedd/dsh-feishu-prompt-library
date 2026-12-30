@@ -356,3 +356,22 @@ function ConfirmDialog(props) {
         h('button', { type: 'button', className: 'pv-pro-btn secondary', onClick: props.onCancel }, '取消'),
         h('button', { type: 'button', className: 'pv-pro-btn ' + (props.danger === false ? 'primary' : 'danger'), disabled: props.busy, onClick: props.onConfirm }, props.busy ? '处理中…' : props.confirmLabel))))
 }
+
+function NoticeDialog(props) {
+  var dialogRef = useDialogFocus()
+  useEffect(() => {
+    function onKey(event) {
+      if (event.key === 'Escape') props.onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  return h('div', { className: 'pv-pro-modalwrap', onPointerDown: (event) => { if (event.target === event.currentTarget) props.onClose() } },
+    h('section', { className: 'pv-pro-modal pv-pro-confirm', role: 'alertdialog', 'aria-modal': 'true', ref: dialogRef },
+      h('div', { className: 'pv-pro-confirm-icon' }, h(Icon, { name: 'close', size: 18 })),
+      h('h2', null, props.title),
+      h('p', null, props.description),
+      h('div', { className: 'pv-pro-confirm-actions' },
+        h('button', { type: 'button', className: 'pv-pro-btn primary', onClick: props.onClose }, props.confirmLabel || '知道了'))))
+}
