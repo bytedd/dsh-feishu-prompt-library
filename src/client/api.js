@@ -25,6 +25,33 @@ async function api(path, body) {
   return data || { ok: false, message: '服务返回了空响应' }
 }
 
+var UNCATEGORIZED_ID = '__uncategorized__'
+
+function buildCategoryIdSet(categories) {
+  var set = Object.create(null)
+  var list = Array.isArray(categories) ? categories : []
+  for (var i = 0; i < list.length; i += 1) {
+    var id = list[i] && list[i].id
+    if (id && id !== 'all' && id !== UNCATEGORIZED_ID) set[id] = true
+  }
+  return set
+}
+
+function isItemUncategorized(item, categoryIdSet) {
+  var id = item && item.categoryId ? String(item.categoryId) : ''
+  return !id || !categoryIdSet[id]
+}
+
+function hasUncategorizedItems(items, categories) {
+  var list = Array.isArray(items) ? items : []
+  if (!list.length) return false
+  var ids = buildCategoryIdSet(categories)
+  for (var i = 0; i < list.length; i += 1) {
+    if (isItemUncategorized(list[i], ids)) return true
+  }
+  return false
+}
+
 function buildPromptPayload(input) {
   var source = input || {}
   var rawContent = source.content === null || source.content === undefined ? '' : String(source.content)

@@ -199,16 +199,34 @@ function App() {
     return found ? found.name : ''
   }
 
+  var hasUncategorizedPrompts = useMemo(() => hasUncategorizedItems(prompts, categories), [prompts, categories])
+  var hasUncategorizedNotes = useMemo(() => hasUncategorizedItems(notes, noteCategories), [notes, noteCategories])
+
+  useEffect(() => {
+    if (filter.categoryId === 'all') return
+    if (filter.categoryId === UNCATEGORIZED_ID) {
+      if (!hasUncategorizedPrompts) setFilter((prev) => ({ ...prev, categoryId: 'all' }))
+      return
+    }
+    var exists = categories.some((cat) => cat.id === filter.categoryId)
+    if (!exists) setFilter((prev) => ({ ...prev, categoryId: 'all' }))
+  }, [categories, filter.categoryId, hasUncategorizedPrompts])
+
   var visible = useMemo(() => {
     var query = filter.query.trim().toLowerCase()
+    var categoryIdSet = buildCategoryIdSet(categories)
     return prompts.filter((prompt) => {
-      if (filter.categoryId !== 'all' && prompt.categoryId !== filter.categoryId) return false
+      if (filter.categoryId === UNCATEGORIZED_ID) {
+        if (!isItemUncategorized(prompt, categoryIdSet)) return false
+      } else if (filter.categoryId !== 'all' && prompt.categoryId !== filter.categoryId) {
+        return false
+      }
       if (!query) return true
       return (String(prompt.title || '') + ' ' + String(prompt.content || '') + ' ' + (prompt.tags || []).join(' ')).toLowerCase().indexOf(query) >= 0
     }).sort((a, b) => filter.sort === 'title'
       ? String(a.title || '').localeCompare(String(b.title || ''), 'zh-CN')
       : (b.updatedAt || 0) - (a.updatedAt || 0))
-  }, [prompts, filter.categoryId, filter.query, filter.sort])
+  }, [prompts, categories, filter.categoryId, filter.query, filter.sort])
 
   useEffect(() => {
     if (!noteFilter.tag) return
@@ -218,15 +236,22 @@ function App() {
 
   useEffect(() => {
     if (noteFilter.categoryId === 'all') return
+    if (noteFilter.categoryId === UNCATEGORIZED_ID) {
+      if (!hasUncategorizedNotes) setNoteFilter((prev) => ({ ...prev, categoryId: 'all' }))
+      return
+    }
     var exists = noteCategories.some((cat) => cat.id === noteFilter.categoryId)
     if (!exists) setNoteFilter((prev) => ({ ...prev, categoryId: 'all' }))
-  }, [noteCategories, noteFilter.categoryId])
+  }, [noteCategories, noteFilter.categoryId, hasUncategorizedNotes])
 
   var visibleNotes = useMemo(() => {
     var query = noteFilter.query.trim().toLowerCase()
+    var noteCategoryIdSet = buildCategoryIdSet(noteCategories)
     return notes.filter((note) => {
       if (noteFilter.tag) {
         if (!Array.isArray(note.tags) || note.tags.indexOf(noteFilter.tag) < 0) return false
+      } else if (noteFilter.categoryId === UNCATEGORIZED_ID) {
+        if (!isItemUncategorized(note, noteCategoryIdSet)) return false
       } else if (noteFilter.categoryId !== 'all') {
         if ((note.categoryId || '') !== noteFilter.categoryId) return false
       } else if (noteFilter.view === 'pinned' && !note.pinned) {
@@ -526,12 +551,27 @@ function App() {
       h('div', { className: 'pv-pro-loading' }, loadError ? '加载失败：' + loadError : '正在加载飞书云词库…'))
   }
 
-  var activeNoteCategoryName = noteFilter.categoryId !== 'all' ? noteCategoryName(noteFilter.categoryId) : ''
+  var activePromptCategoryName = filter.categoryId === UNCATEGORIZED_ID
+    ? '未分类'
+    : (filter.categoryId !== 'all' ? categoryName(filter.categoryId) : '')
+  var promptsEyebrow = (filter.categoryId === 'all'
+    ? 'ALL PROMPTS'
+    : (filter.categoryId === UNCATEGORIZED_ID ? 'UNCATEGORIZED' : activePromptCategoryName.toUpperCase()))
+    + ' / ' + (filter.sort === 'title' ? '标题排序' : '最近更新')
+  var promptsTitle = filter.categoryId === 'all' ? '把好用的表达，留在这里。' : activePromptCategoryName
+  var defaultPromptCategoryId = (filter.categoryId === 'all' || filter.categoryId === UNCATEGORIZED_ID) ? '' : filter.categoryId
+  var defaultNoteCategoryId = (noteFilter.categoryId === 'all' || noteFilter.categoryId === UNCATEGORIZED_ID) ? '' : noteFilter.categoryId
+
+  var activeNoteCategoryName = noteFilter.categoryId === UNCATEGORIZED_ID
+    ? '未分类'
+    : (noteFilter.categoryId !== 'all' ? noteCategoryName(noteFilter.categoryId) : '')
   var notesEyebrow = noteFilter.tag
     ? '#' + noteFilter.tag + ' / 使用手记'
-    : (activeNoteCategoryName
-      ? activeNoteCategoryName.toUpperCase() + ' / 使用手记'
-      : (noteFilter.view === 'pinned' ? 'PINNED / 已置顶' : 'USAGE NOTES / 使用手记'))
+    : (noteFilter.categoryId === UNCATEGORIZED_ID
+      ? 'UNCATEGORIZED / 使用手记'
+      : (activeNoteCategoryName
+        ? activeNoteCategoryName.toUpperCase() + ' / 使用手记'
+        : (noteFilter.view === 'pinned' ? 'PINNED / 已置顶' : 'USAGE NOTES / 使用手记')))
   var notesTitle = noteFilter.tag
     ? '#' + noteFilter.tag
     : (activeNoteCategoryName
@@ -660,8 +700,8 @@ function App() {
           h('div', { className: 'pv-pro-scroll' },
             h('div', { className: 'pv-pro-contenthead' },
               h('div', { className: 'pv-pro-titlewrap' },
-                h('p', { className: 'pv-pro-eyebrow' }, (filter.categoryId === 'all' ? 'ALL PROMPTS' : categoryName(filter.categoryId).toUpperCase()) + ' / ' + (filter.sort === 'title' ? '标题排序' : '最近更新')),
-                h('h1', { className: 'pv-pro-title' }, filter.categoryId === 'all' ? '把好用的表达，留在这里。' : categoryName(filter.categoryId)),
+                h('p', { className: 'pv-pro-eyebrow' }, promptsEyebrow),
+                h('h1', { className: 'pv-pro-title' }, promptsTitle),
                 h('p', { className: 'pv-pro-subtitle' }, !state.remote.linked
                   ? visible.length + ' 条提示词 · ' + (state.localState === 'fresh-empty' ? '当前仅本地初始化（暂无远程数据）' : '仅本地数据，尚未关联飞书远程文档')
                   : visible.length + ' 条提示词 · 本地自动保存，停留在页面时同步至飞书')),
@@ -682,7 +722,7 @@ function App() {
                   h('strong', null, prompts.length ? '没有匹配的提示词' : '还没有提示词'),
                   prompts.length ? '换个关键词，或者从底部收藏一条新的。' : '从底部快速收藏第一条提示词。'))),
           h(QuickCapture, {
-            categoryId: filter.categoryId === 'all' ? '' : filter.categoryId,
+            categoryId: defaultPromptCategoryId,
             categoryOptions: categoryOptions,
             shortcutSave: shortcutSave,
             onState: (next) => applyState(next),
@@ -726,7 +766,7 @@ function App() {
                     ? '换个关键词或切换筛选，或者在底部随手记一条新的。'
                     : '平时和 AI 协作踩过的坑、总结的顺手技巧，随时在底部写一句，也支持在对话里用 /save-note 记录。'))),
           h(NoteQuickCapture, {
-            categoryId: noteFilter.categoryId === 'all' ? '' : noteFilter.categoryId,
+            categoryId: defaultNoteCategoryId,
             categoryOptions: noteCategoryOptions,
             shortcutSave: shortcutSave,
             onState: (next) => applyState(next),
@@ -735,7 +775,7 @@ function App() {
     editor ? h(EditorDrawer, {
       prompt: editor.prompt,
       categoryOptions: categoryOptions,
-      defaultCategory: filter.categoryId === 'all' ? '' : filter.categoryId,
+      defaultCategory: defaultPromptCategoryId,
       shortcutSave: shortcutEditor,
       onClose: () => setEditor(null),
       onSave: savePrompt,
@@ -744,7 +784,7 @@ function App() {
     noteEditor ? h(NoteEditorDrawer, {
       note: noteEditor.note,
       categoryOptions: noteCategoryOptions,
-      defaultCategory: noteFilter.categoryId === 'all' ? '' : noteFilter.categoryId,
+      defaultCategory: defaultNoteCategoryId,
       shortcutSave: shortcutEditor,
       onClose: () => setNoteEditor(null),
       onSave: saveNote,
@@ -931,6 +971,8 @@ exports.apply = apply
 exports.App = App
 exports.Banner = Banner
 exports.CategoryRail = CategoryRail
+exports.UNCATEGORIZED_ID = UNCATEGORIZED_ID
+exports.hasUncategorizedItems = hasUncategorizedItems
 exports.createActivityPublisher = createActivityPublisher
 exports.inject = ['slots', 'layout']
 exports.name = 'feishu-prompt-library'

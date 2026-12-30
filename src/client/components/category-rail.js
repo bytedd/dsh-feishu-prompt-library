@@ -87,6 +87,12 @@ function CategoryRail(props) {
   }, [notes])
 
   var activeCategories = mode === 'notes' ? noteCategories : categories.filter((cat) => cat.id !== 'all')
+  var showUncategorized = mode === 'notes'
+    ? hasUncategorizedItems(notes, noteCategories)
+    : hasUncategorizedItems(prompts, activeCategories)
+  var displayCategories = showUncategorized
+    ? activeCategories.concat([{ id: UNCATEGORIZED_ID, name: '未分类', virtual: true }])
+    : activeCategories
 
   function selectWorkspace(nextMode) {
     if (nextMode === mode) {
@@ -157,15 +163,16 @@ function CategoryRail(props) {
     workspaceTab('notes', 'note', '手记', notes.length)),
     h('div', { className: 'pv-pro-sectionlabel' }, '我的目录'),
     h('div', { className: 'pv-pro-catlist' },
-      activeCategories.map((cat) => {
+      displayCategories.map((cat) => {
+        var isVirtual = Boolean(cat.virtual)
         var isSelected = mode === 'notes'
           ? (props.noteCategoryId === cat.id && !props.noteTag)
           : props.active === cat.id
         return h('div', {
           key: cat.id,
-          className: 'pv-pro-catrow' + (menu === cat.id ? ' open' : ''),
+          className: 'pv-pro-catrow' + (isVirtual ? ' virtual' : '') + (!isVirtual && menu === cat.id ? ' open' : ''),
         },
-        renaming === cat.id
+        !isVirtual && renaming === cat.id
           ? h('input', {
             className: 'pv-pro-catinline',
             autoFocus: true,
@@ -183,7 +190,8 @@ function CategoryRail(props) {
           })
           : h('button', {
             type: 'button',
-            className: 'pv-pro-cat' + (isSelected ? ' active' : ''),
+            className: 'pv-pro-cat' + (isVirtual ? ' is-uncategorized' : '') + (isSelected ? ' active' : ''),
+            'data-category-id': cat.id,
             style: {
               '--pv-cat-font-size': 'var(--pv-font-md)',
               '--pv-cat-columns': '16px minmax(0, 1fr)',
@@ -203,15 +211,15 @@ function CategoryRail(props) {
             },
           }),
           h('span', { className: 'pv-pro-cat-name' }, cat.name)),
-        h('button', {
+        !isVirtual ? h('button', {
           type: 'button',
           className: 'pv-pro-dots',
           'data-category-menu': cat.id,
           title: '目录操作',
           'aria-label': '目录操作',
           onClick: () => setMenu(menu === cat.id ? '' : cat.id),
-        }, '⋯'),
-        menu === cat.id ? h('div', { className: 'pv-pro-railmenu' },
+        }, '⋯') : null,
+        !isVirtual && menu === cat.id ? h('div', { className: 'pv-pro-railmenu' },
           h('button', { type: 'button', onClick: () => {
             setMenu('')
             setRenaming(cat.id)
