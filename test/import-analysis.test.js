@@ -101,3 +101,30 @@ test('image analysis does not crash when resolved text and LLM title are both em
   assert.equal(draft.title, 'screenshot.png')
   assert.equal(draft.content, '请提取图中文字。')
 })
+
+test('note analysis uses note prompt rules, validates note categories, and falls back to 未命名手记', async () => {
+  const noteCategories = [
+    { id: 'nc-debug', name: '调试技巧' },
+    { id: 'nc-prompt', name: '提示词技巧' },
+  ]
+  const llm = fakeLlm([
+    '{"title":"先列改动清单再重构","categoryId":"nc-debug","tags":["重构","Claude"],"content":"让 AI 重构前先输出改动清单，确认范围后再动手。"}',
+  ])
+
+  const draft = await analyzeImportSource({
+    kind: 'note',
+    source: { kind: 'text', value: '一条零散的 AI 编程经验记录' },
+    categories: noteCategories,
+    llm,
+  })
+
+  const promptText = llm.calls[0].messages[0].content[0].text
+  assert.match(promptText, /AI 使用手记草稿/)
+  assert.match(promptText, /nc-debug/)
+  assert.equal(draft.title, '先列改动清单再重构')
+  assert.equal(draft.categoryId, 'nc-debug')
+  assert.deepEqual(Array.from(draft.tags), ['重构', 'Claude'])
+  assert.equal(draft.content, '让 AI 重构前先输出改动清单，确认范围后再动手。')
+
+  assert.throws(() => parseDraftJson('{"title":"空正文","content":"  "}', 'note'), /手记正文为空/)
+})

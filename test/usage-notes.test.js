@@ -428,3 +428,24 @@ test('original overview row keeps button order and maps arrow keys to spatial di
     assert.equal(prevented, 1)
   }
 })
+
+test('ImportPanel supports note smart organization UI and labels', () => {
+  const { client } = loadClientModule()
+  const panel = client.ImportPanel({
+    request: {
+      kind: 'note',
+      mode: 'organize',
+      source: { kind: 'auto', mode: 'organize', value: '' },
+    },
+    categoryOptions: [{ value: '', label: '未分类' }, { value: 'nc1', label: '编程协作' }],
+    defaultCategory: '',
+    onClose: () => {},
+    onState: () => {},
+    onToast: () => {},
+  })
+  const rendered = textOf(panel)
+
+  assert.match(rendered, /智能整理手记/)
+  assert.match(rendered, /分析内容并提炼可编辑手记草稿/)
+  assert.match(rendered, /开始整理/)
+})

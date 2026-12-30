@@ -24,6 +24,7 @@ async function imageFileSource(file) {
 
 function ImportPanel(props) {
   var request = props.request || {}
+  var isNote = request.kind === 'note'
   var initialSource = request.source || { kind: 'auto', mode: 'organize', value: '' }
   var phaseHook = useState(initialSource.value || initialSource.image ? 'analyzing' : 'input')
   var phase = phaseHook[0]
@@ -72,11 +73,17 @@ function ImportPanel(props) {
     setError('')
     try {
       var data = await api('/import/analyze', {
+        kind: isNote ? 'note' : 'prompt',
         source: source,
         instruction: request.instruction || '',
       })
-      if (!data.ok || !data.draft) throw new Error(data.message || '生成提示词失败')
-      setDraft(data.draft)
+      if (!data.ok || !data.draft) throw new Error(data.message || (isNote ? '生成手记失败' : '生成提示词失败'))
+      var nextDraft = {
+        ...data.draft,
+        categoryId: data.draft.categoryId || props.defaultCategory || '',
+      }
+      if (isNote) nextDraft.pinned = Boolean(data.draft.pinned)
+      setDraft(nextDraft)
       setTagsText(Array.isArray(data.draft.tags) ? data.draft.tags.join(', ') : '')
       setPhase('review')
     } catch (failure) {
@@ -105,23 +112,33 @@ function ImportPanel(props) {
   async function saveDraft() {
     if (!draft || savingRef.current) return
     if (!String(draft.content || '').trim()) {
-      setError('提示词正文不能为空')
+      setError(isNote ? '手记内容不能为空' : '提示词正文不能为空')
       return
     }
     savingRef.current = true
     setSaving(true)
     setError('')
     try {
-      var data = await api('/prompt', {
-        prompt: {
-          title: String(draft.title || '').trim(),
-          categoryId: draft.categoryId || '',
-          tags: buildTags(tagsText),
-          content: draft.content,
-        },
-      })
+      var data = isNote
+        ? await api('/note', {
+          note: buildNotePayload({
+            title: String(draft.title || '').trim(),
+            categoryId: draft.categoryId || '',
+            tags: buildTags(tagsText),
+            content: draft.content,
+            pinned: Boolean(draft.pinned),
+          }),
+        })
+        : await api('/prompt', {
+          prompt: {
+            title: String(draft.title || '').trim(),
+            categoryId: draft.categoryId || '',
+            tags: buildTags(tagsText),
+            content: draft.content,
+          },
+        })
       if (data.state) props.onState(data.state)
-      props.onToast('已加入飞书云词库')
+      props.onToast(isNote ? '已记入使用手记' : '已加入飞书云词库')
       props.onClose()
     } catch (failure) {
       setError('保存失败：' + failure.message)
@@ -150,8 +167,12 @@ function ImportPanel(props) {
     h('section', { className: 'pv-pro-drawer pv-pro-import-drawer', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pv-pro-import-title', ref: dialogRef },
       h('header', { className: 'pv-pro-dialoghead' },
         h('div', { style: { flex: 1, minWidth: 0 } },
-          h('div', { className: 'pv-pro-dialogtitle', id: 'pv-pro-import-title' }, initialSource.mode === 'exact' ? '确认保存提示词' : '智能整理提示词'),
-          h('div', { className: 'pv-pro-dialognote' }, initialSource.mode === 'exact' ? '正文将原样保存' : '分析内容并生成可编辑草稿')),
+          h('div', { className: 'pv-pro-dialogtitle', id: 'pv-pro-import-title' }, isNote
+            ? '智能整理手记'
+            : (initialSource.mode === 'exact' ? '确认保存提示词' : '智能整理提示词')),
+          h('div', { className: 'pv-pro-dialognote' }, isNote
+            ? '分析内容并提炼可编辑手记草稿'
+            : (initialSource.mode === 'exact' ? '正文将原样保存' : '分析内容并生成可编辑草稿'))),
         h('button', { type: 'button', className: 'pv-pro-iconbtn', title: '关闭', 'aria-label': '关闭智能整理', disabled: saving, onClick: props.onClose }, h(Icon, { name: 'close', size: 17 }))),
       h('div', { className: 'pv-pro-drawerbody pv-pro-import-body' },
         (phase === 'input' || phase === 'error') ? h('label', { className: 'pv-pro-field' },
@@ -186,7 +207,9 @@ function ImportPanel(props) {
             h('button', { type: 'button', className: 'pv-pro-btn primary', onClick: () => analyze() }, '开始整理'))) :
         phase === 'analyzing' ? h('div', { className: 'pv-pro-import-status' },
           h('span', { className: 'pv-pro-import-spinner' }),
-          h('span', null, initialSource.mode === 'exact' ? '正在解析完整提示词…' : '正在识别数据源并生成提示词草稿…')) :
+          h('span', null, isNote
+            ? '正在识别数据源并提炼手记草稿…'
+            : (initialSource.mode === 'exact' ? '正在解析完整提示词…' : '正在识别数据源并生成提示词草稿…'))) :
           h('div', { className: 'pv-pro-import-review' },
             h('div', { className: 'pv-pro-label' }, '整理结果'),
             h('div', { className: 'pv-pro-import-source-meta' },
@@ -200,7 +223,7 @@ function ImportPanel(props) {
               h('input', { className: 'pv-pro-input', value: draft ? draft.title : '', onChange: (event) => setDraft({ ...draft, title: event.target.value }) })),
             h('div', { className: 'pv-pro-fieldrow' },
               h('div', { className: 'pv-pro-field' },
-                h('span', { className: 'pv-pro-label' }, '分组'),
+                h('span', { className: 'pv-pro-label' }, isNote ? '目录' : '分组'),
                 h(ChoiceSelect, {
                   value: draft ? draft.categoryId || '' : '',
                   options: props.categoryOptions,
@@ -211,16 +234,23 @@ function ImportPanel(props) {
                 h('input', {
                   className: 'pv-pro-input',
                   value: tagsText,
-                  placeholder: '用逗号分隔，例如：文案, 润色',
+                  placeholder: isNote ? '用逗号分隔，例如：Claude, 编程, 避坑' : '用逗号分隔，例如：文案, 润色',
                   onChange: (event) => setTagsText(event.target.value),
                 }))),
             h('label', { className: 'pv-pro-field grow' },
-              h('span', { className: 'pv-pro-label' }, '提示词正文'),
+              h('span', { className: 'pv-pro-label' }, isNote ? '手记正文' : '提示词正文'),
               h('textarea', {
                 className: 'pv-pro-textarea',
                 value: draft ? draft.content : '',
                 onChange: (event) => setDraft({ ...draft, content: event.target.value }),
-              }))),
+              })),
+            isNote ? h('label', { className: 'pv-pro-check' },
+              h('input', {
+                type: 'checkbox',
+                checked: Boolean(draft && draft.pinned),
+                onChange: (event) => setDraft({ ...draft, pinned: event.target.checked }),
+              }),
+              '置顶这条使用手记') : null),
         error ? h('div', { className: 'pv-pro-import-warning' }, error) : null),
       h('footer', { className: 'pv-pro-dialogfoot' },
         h('span', { className: 'grow' }, initialSource.mode === 'exact' ? '正文不会经过 AI 改写' : '确认前不会保存或同步'),
@@ -231,5 +261,5 @@ function ImportPanel(props) {
           disabled: phase === 'analyzing',
           onClick: () => analyze(),
         }, phase === 'analyzing' ? '整理中…' : '重新整理') : null,
-        phase === 'review' ? h('button', { type: 'button', className: 'pv-pro-btn primary', disabled: saving, onClick: saveDraft }, saving ? '保存中…' : '添加到词库') : null)))
+        phase === 'review' ? h('button', { type: 'button', className: 'pv-pro-btn primary', disabled: saving, onClick: saveDraft }, saving ? '保存中…' : (isNote ? '添加到手记' : '添加到词库')) : null)))
 }

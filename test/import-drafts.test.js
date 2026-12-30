@@ -59,18 +59,27 @@ test('registered commands stage exact and fuzzy imports', () => {
     },
   })
 
-  assert.deepEqual(Array.from(definitions.keys()), ['save-prompt', 'organize-prompt', 'save-note'])
+  assert.deepEqual(Array.from(definitions.keys()), ['save-prompt', 'organize-prompt', 'save-note', 'organize-note'])
   const exactResult = definitions.get('save-prompt').handler({
     rawInput: '标题：精确模板\n分组：研发效率\n---\n原样正文',
   })
   assert.equal(exactResult.kind, 'success')
   assert.equal(latestDraft().mode, 'exact')
+  assert.equal(latestDraft().kind, 'prompt')
   assert.equal(latestDraft().source.value, '原样正文')
 
   clearDrafts()
   const organizeResult = definitions.get('organize-prompt').handler({ rawInput: 'https://example.com' })
   assert.equal(organizeResult.kind, 'success')
   assert.equal(latestDraft().mode, 'organize')
+  assert.equal(latestDraft().kind, 'prompt')
+
+  clearDrafts()
+  const organizeNoteResult = definitions.get('organize-note').handler({ rawInput: '整理这段 AI 使用经验' })
+  assert.equal(organizeNoteResult.kind, 'success')
+  assert.equal(latestDraft().mode, 'organize')
+  assert.equal(latestDraft().kind, 'note')
+  assert.equal(latestDraft().source.value, '整理这段 AI 使用经验')
 
   dispose()
   assert.equal(definitions.size, 0)

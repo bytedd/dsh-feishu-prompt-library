@@ -158,7 +158,11 @@ function App() {
         var pending = await api('/import/pending')
         if (!pending || !pending.pending || !pending.pending.id) return
         var claimed = await api('/import/pending/' + encodeURIComponent(pending.pending.id) + '/claim', {})
-        if (alive && claimed && claimed.draft) setImportRequest(claimed.draft)
+        if (alive && claimed && claimed.draft) {
+          if (claimed.draft.kind === 'note') setMode('notes')
+          else if (claimed.draft.kind === 'prompt') setMode('prompts')
+          setImportRequest(claimed.draft)
+        }
       } catch (_) {
         /* A second client or expiry can consume the draft first. */
       } finally {
@@ -635,13 +639,11 @@ function App() {
         }, h(Icon, { name: 'refresh', size: 18 }), h('span', { className: 'sync-label' }, state.remote.syncing ? '同步中…' : '立即同步')),
         h('button', {
           type: 'button',
-          className: 'pv-pro-btn secondary import-action' + (mode === 'notes' ? ' is-context-hidden' : ''),
+          className: 'pv-pro-btn secondary import-action',
           'aria-label': '智能整理',
-          'aria-hidden': mode === 'notes' ? 'true' : 'false',
-          tabIndex: mode === 'notes' ? -1 : 0,
           onClick: () => {
-            if (mode !== 'prompts') return
             setImportRequest({
+              kind: mode === 'notes' ? 'note' : 'prompt',
               mode: 'organize',
               source: { kind: 'auto', mode: 'organize', value: '' },
             })
@@ -812,7 +814,8 @@ function App() {
     }) : null,
     importRequest ? h(ImportPanel, {
       request: importRequest,
-      categoryOptions: categoryOptions,
+      categoryOptions: importRequest.kind === 'note' ? noteCategoryOptions : categoryOptions,
+      defaultCategory: importRequest.kind === 'note' ? defaultNoteCategoryId : defaultPromptCategoryId,
       onClose: () => setImportRequest(null),
       onState: (next) => applyState(next),
       onToast: toast,
@@ -1018,6 +1021,7 @@ exports.NoteCardMenu = NoteCardMenu
 exports.NoteQuickCapture = NoteQuickCapture
 exports.QuickCapture = QuickCapture
 exports.NoteEditorDrawer = NoteEditorDrawer
+exports.ImportPanel = ImportPanel
 exports.readCaptureDraft = readCaptureDraft
 exports.saveCaptureDraft = saveCaptureDraft
 exports.clearCaptureDraft = clearCaptureDraft

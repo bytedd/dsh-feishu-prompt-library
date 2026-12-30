@@ -178,7 +178,6 @@
   padding: 0 clamp(18px, 4cqi, 32px) 0 8px;
 }
 .pv-pro-topactions .sync-now > svg { width: 18px; height: 18px; }
-.pv-pro-topactions .import-action.is-context-hidden { visibility: hidden; pointer-events: none; }
 .pv-pro-iconbtn {
   display: inline-grid;
   place-items: center;
