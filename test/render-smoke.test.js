@@ -420,6 +420,69 @@ test('settings can open the effective backup directory', async () => {
   assert.deepEqual(notices, ['已打开备份目录'])
 })
 
+test('settings renders grouped navigation, status pill, log filters, base actions, and preference switches', () => {
+  const { client } = loadClientWithRenderer()
+  const now = Date.now()
+  const inspected = []
+  const refreshed = []
+  const tree = client.SettingsDialog({
+    state: {
+      prompts: [{ id: 'p1' }, { id: 'p2' }],
+      notes: [{ id: 'n1' }],
+      settings: { autoSync: true, copyMode: 'title+content' },
+      backup: { configured: false, dir: '/Users/ada/.dsh/feishu-prompt-library/backups' },
+      lark: { installed: true, loggedIn: true, version: 'v0.9.4', userName: 'Ada' },
+      remote: {
+        linked: true,
+        url: 'https://example.feishu.cn/base/example',
+        lastSyncedAt: now - 120000,
+        syncTotal: 8,
+        syncLog: [
+          { at: now, reason: 'manual', ok: true, changed: true, updated: 1, durationMs: 320 },
+          { at: now - 60000, reason: 'panel-open', ok: true, changed: false, durationMs: 180 },
+          { at: now - 120000, reason: 'manual', ok: false, changed: false, error: 'timeout', durationMs: 5000 },
+        ],
+      },
+    },
+    onInspect: async (url) => {
+      inspected.push(url)
+      return { ok: true }
+    },
+    onRefresh: async () => { refreshed.push(true) },
+    onOpenBackup: async () => {},
+    onSync: async () => {},
+    onSettings: async () => ({ ok: true }),
+    onToast: () => {},
+    onClose: () => {},
+  })
+
+  const rendered = textOf(tree)
+  assert.match(rendered, /云端同步/)
+  assert.match(rendered, /同步记录/)
+  assert.match(rendered, /备份与灾备/)
+  assert.match(rendered, /通用偏好/)
+  assert.match(rendered, /2 条提示词 · 1 条手记/)
+  assert.match(rendered, /全部 3/)
+  assert.match(rendered, /有变化 1/)
+  assert.match(rendered, /异常 1/)
+  assert.match(rendered, /320ms/)
+  assert.match(rendered, /~\/\.dsh\/feishu-prompt-library\/store\.json/)
+
+  const savePathBtn = buttonByText(tree, '保存路径')
+  assert.ok(savePathBtn)
+  assert.equal(savePathBtn.props.disabled, true)
+
+  const relinkBtn = buttonByText(tree, '重新关联')
+  assert.ok(relinkBtn)
+  relinkBtn.props.onClick()
+  assert.deepEqual(inspected, ['https://example.feishu.cn/base/example'])
+
+  const recheckBtn = buttonByText(tree, '重新检测')
+  assert.ok(recheckBtn)
+  recheckBtn.props.onClick()
+  assert.equal(refreshed.length, 1)
+})
+
 test('link dialog shows both counts and lets the user merge, overwrite or cancel', () => {
   const { client } = loadClientWithRenderer()
   const chosen = []

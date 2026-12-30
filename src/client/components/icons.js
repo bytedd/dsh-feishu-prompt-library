@@ -54,6 +54,36 @@ function Icon(props) {
     children = [
       h('path', { key: 'a', d: 'M7 17 17 7M9 7h8v8' }),
     ]
+  } else if (name === 'cloud') {
+    children = [
+      h('path', { key: 'a', d: 'M7.5 18h9.2a4.3 4.3 0 0 0 .8-8.5 5.5 5.5 0 0 0-10.6-1A3.8 3.8 0 0 0 7.5 18Z' }),
+    ]
+  } else if (name === 'shield') {
+    children = [
+      h('path', { key: 'a', d: 'M12 3.5 5 6.3v5.4c0 4.4 3 7.7 7 8.8 4-1.1 7-4.4 7-8.8V6.3L12 3.5Z' }),
+      h('path', { key: 'b', d: 'm9.2 12.2 1.9 1.9 3.8-4' }),
+    ]
+  } else if (name === 'sliders') {
+    children = [
+      h('path', { key: 'a', d: 'M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0' }),
+      h('circle', { key: 'b', cx: 16, cy: 7, r: 2 }),
+      h('circle', { key: 'c', cx: 10, cy: 12, r: 2 }),
+      h('circle', { key: 'd', cx: 18, cy: 17, r: 2 }),
+    ]
+  } else if (name === 'folder') {
+    children = [
+      h('path', { key: 'a', d: 'M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-9.5Z' }),
+    ]
+  } else if (name === 'link') {
+    children = [
+      h('path', { key: 'a', d: 'M10 13.5a4.5 4.5 0 0 0 6.4.1l2.1-2.1a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2' }),
+      h('path', { key: 'b', d: 'M14 10.5a4.5 4.5 0 0 0-6.4-.1l-2.1 2.1a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2' }),
+    ]
+  } else if (name === 'terminal') {
+    children = [
+      h('rect', { key: 'r', x: 3.5, y: 5, width: 17, height: 14, rx: 2.5 }),
+      h('path', { key: 'a', d: 'm7.5 10 2.5 2.5-2.5 2.5M12.5 15h4' }),
+    ]
   } else {
     children = [h('path', { key: 'p', d: 'M7 6.5h10M7 11.5h7M7 16.5h4' })]
   }

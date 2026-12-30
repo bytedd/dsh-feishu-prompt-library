@@ -59,6 +59,8 @@ function App() {
   var pinningRef = useRef(Object.create(null))
   var toastTimer = useRef(null)
   var latestRevisionRef = useRef(-1)
+  var latestStateSeqRef = useRef(-1)
+  var loadingRef = useRef(false)
   var discoverRequestedRef = useRef(false)
 
   var platform = currentPlatform()
@@ -68,8 +70,12 @@ function App() {
   function applyState(nextState) {
     if (!nextState || !Array.isArray(nextState.prompts)) return
     var rev = Number(nextState.revision) || 0
+    var seq = Number(nextState.stateSeq)
+    var hasSeq = Number.isFinite(seq) && seq > 0
     if (rev < latestRevisionRef.current) return
+    if (rev === latestRevisionRef.current && hasSeq && seq < latestStateSeqRef.current) return
     latestRevisionRef.current = rev
+    if (hasSeq) latestStateSeqRef.current = seq
     setState(nextState)
   }
 
@@ -80,6 +86,8 @@ function App() {
   }
 
   async function load() {
+    if (loadingRef.current) return
+    loadingRef.current = true
     try {
       var data = await api('/state')
       if (data && Array.isArray(data.prompts)) {
@@ -88,6 +96,8 @@ function App() {
       }
     } catch (error) {
       setLoadError(error.message)
+    } finally {
+      loadingRef.current = false
     }
   }
 
@@ -109,9 +119,22 @@ function App() {
   useEffect(() => {
     load()
     refreshLark(true)
-    var timer = setInterval(load, 5000)
+    function pollIfVisible() {
+      if (typeof document !== 'undefined' && document.hidden === true) return
+      load()
+    }
+    function onVisibility() {
+      if (typeof document !== 'undefined' && document.hidden !== true) load()
+    }
+    var timer = setInterval(pollIfVisible, 5000)
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', onVisibility)
+    }
     return () => {
       clearInterval(timer)
+      if (typeof document !== 'undefined' && document.removeEventListener) {
+        document.removeEventListener('visibilitychange', onVisibility)
+      }
       if (toastTimer.current) clearTimeout(toastTimer.current)
     }
   }, [])
@@ -729,7 +752,7 @@ function App() {
                 h('h1', { className: 'pv-pro-title' }, promptsTitle),
                 h('p', { className: 'pv-pro-subtitle' }, !state.remote.linked
                   ? visible.length + ' 条提示词 · ' + (state.localState === 'fresh-empty' ? '当前仅本地初始化（暂无远程数据）' : '仅本地数据，尚未关联飞书远程文档')
-                  : visible.length + ' 条提示词 · 本地自动保存，停留在页面时同步至飞书')),
+                  : visible.length + ' 条提示词 · 本地自动保存，自动同步至飞书')),
               h(ChoiceSelect, { value: filter.sort, options: SORT_OPTIONS, onChange: (value) => setFilter({ ...filter, sort: value }), small: true, label: '排序' })),
             visible.length
               ? h('section', { className: 'pv-pro-grid' },
@@ -917,7 +940,9 @@ function createActivityPublisher(publish) {
   return {
     send(active, runSync) {
       if (disposed) return Promise.resolve()
-      pending = { active: Boolean(active), runSync: Boolean(runSync) }
+      var nextActive = Boolean(active)
+      var keepRunSync = Boolean(pending && pending.active && pending.runSync && nextActive)
+      pending = { active: nextActive, runSync: Boolean(runSync) || keepRunSync }
       return drain()
     },
     dispose() {
@@ -931,20 +956,37 @@ function startPanelActivityWatcher(ctx) {
   if (!ctx.layout || !ctx.layout.panelInfo) return () => {}
   var disposed = false
   var lastActive = false
+  var panelSyncInFlight = false
+  var lastPanelSyncAttemptAt = 0
   var clientId = 'panel-' + (
     typeof crypto !== 'undefined' && crypto.randomUUID
       ? crypto.randomUUID()
       : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2)
   )
 
+  function triggerPanelOpenSync() {
+    if (disposed || panelSyncInFlight) return
+    var now = Date.now()
+    if (lastPanelSyncAttemptAt > 0 && now - lastPanelSyncAttemptAt < PANEL_OPEN_SYNC_COOLDOWN_MS) return
+    panelSyncInFlight = true
+    lastPanelSyncAttemptAt = now
+    api('/sync', { reason: 'panel-open' }).then((synced) => {
+      if (disposed) return
+      if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('feishu-library-sync-complete', { detail: synced }))
+      }
+    }).catch(() => {
+      /* Sync failures are rendered by the panel's normal status polling. */
+    }).finally(() => {
+      panelSyncInFlight = false
+    })
+  }
+
   var publisher = createActivityPublisher(async function publish(active, runSync) {
     try {
       var activity = await api('/activity', { active: active, clientId: clientId })
-      if (shouldRunActivitySync(active && runSync, activity)) {
-        var synced = await api('/sync', { reason: 'panel-open' })
-        if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
-          window.dispatchEvent(new CustomEvent('feishu-library-sync-complete', { detail: synced }))
-        }
+      if (!disposed && shouldRunActivitySync(active && runSync, activity)) {
+        triggerPanelOpenSync()
       }
     } catch (_) {
       /* Sync failures are rendered by the panel's normal status polling. */

@@ -303,8 +303,17 @@ function isPluginSurfaceActive(snapshot, doc) {
   return info.activePanelId === PANEL_ID && visible && focused
 }
 
-function shouldRunActivitySync(active, activity) {
-  return Boolean(active && activity && activity.autoSync !== false)
+var PANEL_OPEN_SYNC_COOLDOWN_MS = 15000
+
+function shouldRunActivitySync(active, activity, now) {
+  if (!active || !activity || activity.autoSync === false) return false
+  if (activity.linked === false) return false
+  if (activity.syncing === true) return false
+  if (activity.panelSyncPaused === true) return false
+  var current = typeof now === 'number' ? now : Date.now()
+  var lastSyncedAt = Number(activity.lastSyncedAt) || 0
+  if (lastSyncedAt > 0 && current - lastSyncedAt < PANEL_OPEN_SYNC_COOLDOWN_MS) return false
+  return true
 }
 
 var SYNC_REASON_LABELS = {
