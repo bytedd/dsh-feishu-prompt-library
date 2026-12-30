@@ -117,6 +117,12 @@ function App() {
   }, [])
 
   useEffect(() => {
+    if (!state || !state.remote || !state.remote.syncing) return undefined
+    var timer = setInterval(load, 800)
+    return () => clearInterval(timer)
+  }, [Boolean(state && state.remote && state.remote.syncing)])
+
+  useEffect(() => {
     if (!state || state.remote.linked || !state.lark || !state.lark.installed || !state.lark.loggedIn) {
       if (state && state.remote && state.remote.linked && discoveredBases.length) setDiscoveredBases([])
       return undefined

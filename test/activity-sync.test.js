@@ -21,7 +21,18 @@ async function waitForLog(pathname, pattern, timeout = 5000) {
   throw new Error('timed out waiting for automatic sync')
 }
 
-test('scheduled sync waits for an active plugin lease', posixCliTest, async () => {
+async function waitForSyncIdle(host, timeout = 10000) {
+  const deadline = Date.now() + timeout
+  while (Date.now() < deadline) {
+    const stateRes = await host.handle(new Request('http://localhost/feishu-prompt-library/api/state'))
+    const state = await stateRes.json()
+    if (!state.remote.syncing) return state
+    await sleep(50)
+  }
+  throw new Error('timed out waiting for sync to settle')
+}
+
+test('explicit prompt and note saves always trigger automatic sync when autoSync is enabled', posixCliTest, async () => {
   const home = await mkdtemp(path.join(os.tmpdir(), 'feishu-library-activity-sync-'))
   const dataDir = path.join(home, 'feishu-prompt-library')
   const fakeCli = path.join(home, 'fake-lark-cli')
@@ -44,11 +55,11 @@ case "$*" in
     exit 0
     ;;
   *"+table-list"*)
-    echo '{"items":[{"table_id":"tbl_test","name":"提示词"}]}'
+    echo '{"items":[{"table_id":"tbl_test","name":"未分类"},{"table_id":"tbl_notes","name":"使用手记"}]}'
     exit 0
     ;;
-  *"+table-create"*)
-    echo '{"table_id":"tbl_uncategorized"}'
+  *"+field-list"*)
+    echo '{"items":[{"field_name":"标题"},{"field_name":"正文"},{"field_name":"分类"},{"field_name":"标签"},{"field_name":"提示词ID"},{"field_name":"更新时间"},{"field_name":"已删除"},{"field_name":"置顶"}]}'
     exit 0
     ;;
   *"+record-list"*)
@@ -57,6 +68,10 @@ case "$*" in
     ;;
   *"+record-batch-create"*)
     echo '{"record_id_list":["rec_test"]}'
+    exit 0
+    ;;
+  *"+record-batch-update"*)
+    echo '{"ok":true}'
     exit 0
     ;;
   *)
@@ -70,11 +85,14 @@ esac
     version: 1,
     revision: 0,
     categories: [],
+    noteCategories: [{ id: 'nc_ai', name: 'AI', order: 0 }],
     prompts: [],
-    settings: { autoSync: true, copyMode: 'content' },
+    notes: [],
+    settings: { autoSync: false, copyMode: 'content' },
     remote: {
       baseToken: 'bas_test',
       tableId: 'tbl_test',
+      tableIds: { __uncategorized__: 'tbl_test', __notes__: 'tbl_notes' },
       url: 'https://example.feishu.cn/base/bas_test?table=tbl_test',
       lastSyncedAt: 0,
       lastError: '',
@@ -83,36 +101,43 @@ esac
 
   try {
     const host = await import('../lib/index.js')
-    const postPrompt = (title) => host.handle(new Request('http://localhost/feishu-prompt-library/api/prompt', {
+    const postNote = (note) => host.handle(new Request('http://localhost/feishu-prompt-library/api/note', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ prompt: { title, content: title } }),
+      body: JSON.stringify({ note }),
+    }))
+    const postSettings = (patch) => host.handle(new Request('http://localhost/feishu-prompt-library/api/settings', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(patch),
     }))
 
+    // When autoSync is disabled, saving a note does not trigger automatic sync.
     host.setClientActivity('test-client', false)
-    assert.equal((await postPrompt('离开插件时的编辑')).status, 200)
-    host.setClientActivity('test-client', true)
-    await sleep(2500)
+    const disabledRes = await postNote({ title: '模型分工策略', content: '主任务用好模型', categoryId: '' })
+    assert.equal(disabledRes.status, 200)
+    const disabledBody = await disabledRes.json()
+    assert.equal(disabledBody.state.remote.syncing, false)
+    await sleep(900)
     await assert.rejects(access(logPath), { code: 'ENOENT' })
 
-    host.setClientActivity('test-client', true)
-    assert.equal((await postPrompt('即将离开插件时的编辑')).status, 200)
+    // Re-enable autoSync: updating the note's category triggers automatic sync even when no
+    // panel activity lease is active (e.g. window blurred immediately after saving).
+    assert.equal((await postSettings({ autoSync: true })).status, 200)
     host.setClientActivity('test-client', false)
-    await sleep(2500)
-    await assert.rejects(access(logPath), { code: 'ENOENT' })
+    const updatedRes = await postNote({
+      id: disabledBody.note.id,
+      title: '模型分工策略',
+      content: '主任务用好模型',
+      categoryId: 'nc_ai',
+    })
+    assert.equal(updatedRes.status, 200)
+    const updatedBody = await updatedRes.json()
+    assert.equal(updatedBody.state.remote.syncing, true)
+    const log = await waitForLog(logPath, /\+record-batch-create/, 15000)
+    assert.match(log, /"分类":"AI"/)
 
-    host.setClientActivity('test-client', true)
-    assert.equal((await postPrompt('停留在插件时的编辑')).status, 200)
-    const log = await waitForLog(logPath, /\+record-list/, 15000)
-    assert.match(log, /\+record-list/)
-    // Wait for background sync to settle before finally restores DSH_HOME and removes home.
-    const syncDeadline = Date.now() + 10000
-    while (Date.now() < syncDeadline) {
-      const stateRes = await host.handle(new Request('http://localhost/feishu-prompt-library/api/state'))
-      const state = await stateRes.json()
-      if (!state.remote.syncing) break
-      await sleep(50)
-    }
+    await waitForSyncIdle(host)
   } finally {
     if (previousHome === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = previousHome
