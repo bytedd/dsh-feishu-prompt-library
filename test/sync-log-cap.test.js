@@ -46,7 +46,7 @@ test('sync log keeps only the newest 100 entries', posixCliTest, async () => {
       remoteId: '',
       remoteTableId: '',
     }],
-    settings: { autoSync: false, copyMode: 'content' },
+    settings: { autoSync: true, copyMode: 'content' },
     remote: {
       baseToken: 'bas_test',
       tableId: 'tbl_uncategorized',

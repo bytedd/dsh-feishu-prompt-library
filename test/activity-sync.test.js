@@ -118,6 +118,49 @@ esac
     assert.equal(disabledRes.status, 200)
     const disabledBody = await disabledRes.json()
     assert.equal(disabledBody.state.remote.syncing, false)
+
+    async function mutateLocally(route, body) {
+      const response = await host.handle(new Request('http://localhost/feishu-prompt-library/api' + route, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }))
+      const result = await response.json()
+      assert.equal(result.ok, true, route)
+      assert.equal(result.state.remote.syncing, false, route)
+      return result
+    }
+
+    // Every local mutation keeps saving without scheduling a remote sync.
+    const { category } = await mutateLocally('/category', { action: 'create', name: '本地目录' })
+    const { prompt } = await mutateLocally('/prompt', { prompt: { title: '本地提示词', content: '正文', categoryId: category.id } })
+    await mutateLocally('/prompt', { prompt: { ...prompt, title: '本地修改' } })
+    await mutateLocally('/category', { action: 'rename', id: category.id, name: '重命名目录' })
+    await mutateLocally('/category', { action: 'delete', id: category.id })
+    await mutateLocally('/prompt/delete', { id: prompt.id })
+    const noteCategory = (await mutateLocally('/note-category', { action: 'create', name: '临时手记目录' })).category
+    await mutateLocally('/note', { note: { ...disabledBody.note, categoryId: noteCategory.id, pinned: true } })
+    await mutateLocally('/note-category', { action: 'rename', id: noteCategory.id, name: '重命名手记目录' })
+    await mutateLocally('/note-category', { action: 'delete', id: noteCategory.id })
+
+    const savedNote = (await mutateLocally('/note', { note: { content: '临时手记' } })).note
+    await mutateLocally('/note/delete', { id: savedNote.id })
+    const definitions = new Map()
+    const dispose = host.registerImportCommands({
+      register(definition) {
+        definitions.set(definition.name, definition)
+        return () => definitions.delete(definition.name)
+      },
+    })
+    const commandResult = await definitions.get('save-note').handler({ rawInput: '命令保存的本地手记' })
+    dispose()
+    assert.equal(commandResult.kind, 'success')
+    const localStore = JSON.parse(await readFile(path.join(dataDir, 'store.json'), 'utf8'))
+    assert.equal(localStore.prompts.find((item) => item.id === prompt.id).title, '本地修改')
+    assert.equal(localStore.notes.find((item) => item.id === disabledBody.note.id).pinned, true)
+    const commandNote = localStore.notes.find((item) => item.content === '命令保存的本地手记')
+    assert.ok(commandNote)
+    await mutateLocally('/note/delete', { id: commandNote.id })
     await sleep(900)
     await assert.rejects(access(logPath), { code: 'ENOENT' })
 

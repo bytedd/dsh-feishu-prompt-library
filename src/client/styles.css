@@ -1404,6 +1404,8 @@ body[data-ds-dark-theme] .pv-pro-snapbadge.remote { color: #efd3a7; background: 
   transition: transform .16s ease;
 }
 .pv-pro-switch input:checked + .pv-pro-switch-track { background: var(--accent); }
+.pv-pro-switch input:disabled { cursor: not-allowed; }
+.pv-pro-switch input:disabled + .pv-pro-switch-track { opacity: .55; }
 .pv-pro-switch input:checked + .pv-pro-switch-track::after { transform: translateX(16px); }
 .pv-pro-switch input:focus-visible + .pv-pro-switch-track {
   box-shadow: 0 0 0 2px var(--card), 0 0 0 4px rgba(34, 107, 87, .28);

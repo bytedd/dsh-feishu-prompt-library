@@ -121,6 +121,8 @@ Merge and Cancel stay available in those cases.
 Each local folder maps to a Feishu Base table.
 Every sync leaves a local record — finish time, trigger (panel opened, prompt saved or deleted, category change, manual sync, link or create Base), whether anything changed with per-kind counts, and the error message on failure. The newest 100 records are kept and shown under Settings → Sync log; the overall sync count keeps growing past that limit. Records are matched by a stable prompt ID, and the newer `updatedAt` value wins. The plugin supports pagination, batching, deleted-table recovery and recovery from a removed Base.
 
+The automatic sync switch in Settings → General preferences controls both directions, including reopening the panel, returning focus, saving, importing, deleting, pinning and category changes. Disabling it cancels pending automatic syncs while local saves, in-progress syncs and explicitly requested syncs remain available.
+
 ```bash
 npm install -g @larksuite/cli
 lark-cli auth login --recommend

@@ -32,7 +32,7 @@ test('sync backs up remote before deletions with 3-copy rotation and blocks empt
       { id: 'pv_5', title: '提示词 5', content: '正文 5', categoryId: '', tags: [], createdAt: 14, updatedAt: 24, remoteId: '', remoteTableId: '' },
     ],
     notes: [],
-    settings: { autoSync: false, copyMode: 'content' },
+    settings: { autoSync: true, copyMode: 'content' },
     remote: {
       baseToken: 'bas_backup_sync',
       tableId: 'tbl_uncategorized',
@@ -79,11 +79,23 @@ test('sync backs up remote before deletions with 3-copy rotation and blocks empt
 
     // Now delete the last remaining prompt locally (leaving 0 active local items),
     // then trigger an automated 'panel-open' sync -> guardrail MUST block wiping remote!
+    const disabled = await (await host.handle(new Request('http://localhost/feishu-prompt-library/api/settings', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ autoSync: false }),
+    }))).json()
+    assert.equal(disabled.ok, true)
     await host.handle(new Request('http://localhost/feishu-prompt-library/api/prompt/delete', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ id: 'pv_5' }),
     }))
+    const settings = await (await host.handle(new Request('http://localhost/feishu-prompt-library/api/settings', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ autoSync: true }),
+    }))).json()
+    assert.equal(settings.ok, true)
     const blocked = await (await host.handle(new Request('http://localhost/feishu-prompt-library/api/sync', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

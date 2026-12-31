@@ -42,7 +42,7 @@ test('every sync leaves a local record with its time, trigger and change summary
       remoteId: '',
       remoteTableId: '',
     }],
-    settings: { autoSync: false, copyMode: 'content' },
+    settings: { autoSync: true, copyMode: 'content' },
     remote: {
       baseToken: 'bas_test',
       tableId: 'tbl_uncategorized',

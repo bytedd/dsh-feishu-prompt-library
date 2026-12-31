@@ -346,7 +346,7 @@ function NoteEditorDrawer(props) {
       h('header', { className: 'pv-pro-dialoghead' },
         h('div', { style: { flex: 1, minWidth: 0 } },
           h('div', { className: 'pv-pro-dialogtitle' }, note ? '编辑使用手记' : '记一条使用手记'),
-          h('div', { className: 'pv-pro-dialognote' }, '保存后自动同步到飞书「使用手记」数据表 · ' + props.shortcutSave + ' 快速保存')),
+          h('div', { className: 'pv-pro-dialognote' }, (props.autoSync ? '保存后自动同步到飞书「使用手记」数据表' : '保存到本地') + ' · ' + props.shortcutSave + ' 快速保存')),
         h('button', { type: 'button', className: 'pv-pro-iconbtn', 'aria-label': '关闭', disabled: saving, onClick: props.onClose }, h(Icon, { name: 'close', size: 17 }))),
       h('div', { className: 'pv-pro-drawerbody' },
         h('label', { className: 'pv-pro-field' },

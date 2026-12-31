@@ -420,6 +420,31 @@ test('settings can open the effective backup directory', async () => {
   assert.deepEqual(notices, ['已打开备份目录'])
 })
 
+test('settings exposes the shared automatic sync switch and all trigger groups', async () => {
+  const { client } = loadClientWithRenderer()
+  const patches = []
+  const props = {
+    state: { settings: { autoSync: false, copyMode: 'content' }, remote: { linked: true } },
+    onSettings: async (patch) => { patches.push(patch); return { ok: true } },
+  }
+  const tree = client.SettingsDialog(props)
+  const toggle = nodeByClass(tree, 'pv-pro-settings-toggle')
+  const input = nodeByClass(toggle, 'pv-pro-switch').props.children[0]
+  assert.equal(input.props.role, 'switch')
+  assert.equal(input.props.checked, false)
+  assert.equal(input.props['aria-label'], '本地与远端自动同步')
+  for (const label of ['远端变更', '提示词', '使用手记', '目录', '后台', '立即同步']) {
+    assert.ok(textOf(toggle).includes(label), label)
+  }
+  await input.props.onChange({ target: { checked: true } })
+  assert.deepEqual(JSON.parse(JSON.stringify(patches)), [{ autoSync: true }])
+  const enabledTree = client.SettingsDialog({ ...props, state: { ...props.state, settings: { autoSync: true } } })
+  const enabledInput = nodeByClass(nodeByClass(enabledTree, 'pv-pro-settings-toggle'), 'pv-pro-switch').props.children[0]
+  assert.equal(enabledInput.props.checked, true)
+  await enabledInput.props.onChange({ target: { checked: false } })
+  assert.deepEqual(JSON.parse(JSON.stringify(patches)), [{ autoSync: true }, { autoSync: false }])
+})
+
 test('settings renders grouped navigation, status pill, log filters, base actions, and preference switches', () => {
   const { client } = loadClientWithRenderer()
   const now = Date.now()

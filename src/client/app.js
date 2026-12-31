@@ -490,6 +490,7 @@ function App() {
     try {
       var data = await api('/settings', patch)
       if (data.state) applyState(data.state)
+      if (!data.ok) throw new Error(data.message || '保存设置失败')
       return data
     } catch (error) {
       toast('设置失败：' + error.message)
@@ -611,6 +612,7 @@ function App() {
   var promptsTitle = filter.categoryId === 'all' ? '把好用的表达，留在这里。' : activePromptCategoryName
   var defaultPromptCategoryId = (filter.categoryId === 'all' || filter.categoryId === UNCATEGORIZED_ID) ? '' : filter.categoryId
   var defaultNoteCategoryId = (noteFilter.categoryId === 'all' || noteFilter.categoryId === UNCATEGORIZED_ID) ? '' : noteFilter.categoryId
+  var autoSyncEnabled = Boolean(state.settings && state.settings.autoSync)
 
   var activeNoteCategoryName = noteFilter.categoryId === UNCATEGORIZED_ID
     ? '未分类'
@@ -728,6 +730,7 @@ function App() {
         noteCategoryId: noteFilter.categoryId,
         noteTag: noteFilter.tag,
         remote: state.remote,
+        autoSync: autoSyncEnabled,
         localState: state.localState,
         onModeChange: (nextMode) => setMode(nextMode),
         onSelect: (categoryId) => setFilter({ ...filter, categoryId: categoryId }),
@@ -752,7 +755,7 @@ function App() {
                 h('h1', { className: 'pv-pro-title' }, promptsTitle),
                 h('p', { className: 'pv-pro-subtitle' }, !state.remote.linked
                   ? visible.length + ' 条提示词 · ' + (state.localState === 'fresh-empty' ? '当前仅本地初始化（暂无远程数据）' : '仅本地数据，尚未关联飞书远程文档')
-                  : visible.length + ' 条提示词 · 本地自动保存，自动同步至飞书')),
+                  : visible.length + ' 条提示词 · 本地自动保存，' + (autoSyncEnabled ? '自动同步至飞书' : '自动同步已关闭'))),
               h(ChoiceSelect, { value: filter.sort, options: SORT_OPTIONS, onChange: (value) => setFilter({ ...filter, sort: value }), small: true, label: '排序' })),
             visible.length
               ? h('section', { className: 'pv-pro-grid' },
@@ -784,8 +787,8 @@ function App() {
                 h('p', { className: 'pv-pro-eyebrow' }, notesEyebrow),
                 h('h1', { className: 'pv-pro-title' }, notesTitle),
                 h('p', { className: 'pv-pro-subtitle' }, !state.remote.linked
-                  ? visibleNotes.length + ' 条使用手记 · 仅本地保存，关联飞书后将自动同步至「使用手记」数据表'
-                  : visibleNotes.length + ' 条使用手记 · 本地自动保存，并同步至飞书「使用手记」数据表')),
+                  ? visibleNotes.length + ' 条使用手记 · 仅本地保存，尚未关联飞书'
+                  : visibleNotes.length + ' 条使用手记 · 本地自动保存，' + (autoSyncEnabled ? '自动同步至飞书「使用手记」数据表' : '自动同步已关闭'))),
               noteFilter.tag
                 ? h('button', {
                   type: 'button',
@@ -834,6 +837,7 @@ function App() {
     }) : null,
     noteEditor ? h(NoteEditorDrawer, {
       note: noteEditor.note,
+      autoSync: autoSyncEnabled && state.remote.linked,
       categoryOptions: noteCategoryOptions,
       defaultCategory: defaultNoteCategoryId,
       shortcutSave: shortcutEditor,
@@ -869,9 +873,9 @@ function App() {
         ? '删除这条提示词？'
         : (confirmDialog.kind === 'note' ? '删除这条使用手记？' : '删除这个目录？'),
       description: confirmDialog.kind === 'prompt'
-        ? '「' + (confirmDialog.item.title || '未命名提示词') + '」会从本机删除，同时删除飞书多维表格中的对应记录。此操作无法撤销。'
+        ? '「' + (confirmDialog.item.title || '未命名提示词') + '」会从本机删除。' + (state.remote.linked ? (autoSyncEnabled ? '远端删除将自动同步。' : '远端删除将在下次同步时处理。') : '') + '此操作无法撤销。'
         : (confirmDialog.kind === 'note'
-          ? '这条使用手记会从本机删除，同时删除飞书「使用手记」数据表中的对应记录。此操作无法撤销。'
+          ? '这条使用手记会从本机删除。' + (state.remote.linked ? (autoSyncEnabled ? '远端删除将自动同步。' : '远端删除将在下次同步时处理。') : '') + '此操作无法撤销。'
           : (confirmDialog.kind === 'note-category'
             ? '「' + confirmDialog.item.name + '」目录下的使用手记会保留，并移到未分类。'
             : '「' + confirmDialog.item.name + '」目录下的提示词会保留，并移到未分类。')),

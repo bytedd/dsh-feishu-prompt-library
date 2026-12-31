@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { posixCliTest } from './helpers/platform.js'
+import { hasPendingSync, syncNow } from '../lib/sync-engine.js'
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -186,6 +187,22 @@ if (cmd === '--version') {
 
     const finalState = await (await host.handle(new Request('http://localhost/feishu-prompt-library/api/state'))).json()
     assert.equal(finalState.remote.syncing, false)
+
+    // 4. An automatic follow-up already queued behind a running sync must be cancellable.
+    await writeFile(logPath, '', 'utf8')
+    const runningSync = post(host, '/sync', { reason: 'panel-open' })
+    await waitForFileText(logPath, /\+table-list/)
+    const queuedAutoSync = syncNow('note-save')
+    assert.equal(hasPendingSync(), true)
+
+    const disabled = await (await post(host, '/settings', { autoSync: false })).json()
+    assert.equal(disabled.ok, true)
+    assert.equal((await queuedAutoSync).cancelled, true)
+    assert.equal(hasPendingSync(), false)
+    const completed = await (await runningSync).json()
+    assert.equal(completed.ok, true)
+    assert.equal(completed.state.remote.syncTotal, finalState.remote.syncTotal + 1)
+    assert.equal(completed.state.remote.syncing, false)
   } finally {
     if (previousHome === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = previousHome

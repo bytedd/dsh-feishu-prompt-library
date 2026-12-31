@@ -48,7 +48,7 @@ test('usage notes sync bidirectionally with the reserved Feishu table and suppor
       remoteId: '',
       remoteTableId: '',
     }],
-    settings: { autoSync: false, copyMode: 'content' },
+    settings: { autoSync: true, copyMode: 'content' },
     remote: {
       baseToken: 'bas_notes_test',
       tableId: 'tbl_uncategorized',

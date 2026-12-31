@@ -5,6 +5,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { posixCliTest } from './helpers/platform.js'
 import { writeStatefulCli } from './helpers/stateful-lark-cli.mjs'
+import { SYNC_REASONS } from '../lib/store.js'
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -88,14 +89,29 @@ test('sync timing lifecycle handles cancel-on-disable, restore pause, reason mer
     assert.equal(disabled.state.remote.syncing, false)
     assert.ok(disabled.state.stateSeq > saved.state.stateSeq)
 
+    // A stale client or another automatic caller cannot bypass the master switch.
+    for (const reason of SYNC_REASONS) {
+      if (['manual', 'link', 'create'].includes(reason)) continue
+      const skipped = await (await post(host, '/sync', { reason })).json()
+      assert.equal(skipped.ok, false, reason)
+      assert.equal(skipped.skipped, true, reason)
+      assert.equal(skipped.state.remote.syncTotal, initial.state.remote.syncTotal, reason)
+      assert.equal(skipped.state.remote.syncing, false, reason)
+    }
+    const localAfterDisable = JSON.parse(await readFile(path.join(dataDir, 'store.json'), 'utf8'))
+    assert.equal(localAfterDisable.settings.autoSync, false)
+    assert.equal(localAfterDisable.prompts[0].title, '未同步的修改')
+
     await sleep(650)
     const remoteAfterDisable = JSON.parse(await readFile(path.join(dataDir, 'remote-state.json'), 'utf8'))
     assert.equal(remoteAfterDisable.records.tbl_uncategorized[0].fields['标题'], '唯一提示词')
 
-    // Re-enable autoSync and sync the update cleanly.
-    await post(host, '/settings', { autoSync: true })
+    // Manual sync remains available while autoSync is disabled.
     const syncedUpdate = await (await post(host, '/sync', { reason: 'manual' })).json()
     assert.equal(syncedUpdate.ok, true)
+    assert.equal(syncedUpdate.state.settings.autoSync, false)
+    // Re-enable automatic sync for subsequent operations.
+    await post(host, '/settings', { autoSync: true })
 
     // 2. Deleting the last item arms 'prompt-delete'; an immediate 'panel-open' must merge
     // and preserve 'prompt-delete' instead of tripping the empty-local guardrail!
@@ -138,6 +154,9 @@ test('sync timing lifecycle handles cancel-on-disable, restore pause, reason mer
     assert.equal(actPaused.ok, true)
     assert.equal(actPaused.linked, true)
     assert.equal(actPaused.panelSyncPaused, true)
+    const stalePanelOpen = await (await post(host, '/sync', { reason: 'panel-open' })).json()
+    assert.equal(stalePanelOpen.skipped, true)
+    assert.equal(stalePanelOpen.state.remote.syncing, false)
 
     // Explicit manual sync clears panelSyncPaused and pushes the restored data.
     const afterManual = await (await post(host, '/sync', { reason: 'manual' })).json()

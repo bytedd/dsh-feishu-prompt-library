@@ -356,7 +356,7 @@ function SettingsDialog(props) {
                 className: 'pv-pro-settings-rowdesc',
                 title: remote.lastSyncedAt ? new Date(Number(remote.lastSyncedAt)).toLocaleString() : '',
               }, remote.linked
-                ? (remote.lastSyncedAt ? '上次同步 ' + relativeTime(remote.lastSyncedAt) + '，修改内容会自动同步。' : '已关联，尚未完成首次同步。')
+                ? (remote.lastSyncedAt ? '上次同步 ' + relativeTime(remote.lastSyncedAt) + (settings.autoSync ? '，自动同步已开启。' : '，自动同步已关闭。') : '已关联，尚未完成首次同步。')
                 : '尚未关联多维表格，提示词与手记目前仅保存在本机。')),
             remote.linked
               ? h('button', {
@@ -434,7 +434,7 @@ function SettingsDialog(props) {
             h('div', { className: 'pv-pro-settings-rowcopy' },
               h('div', { className: 'pv-pro-settings-rowdesc' }, remote.linked
                 ? '在飞书中另建独立词库表，原表不受影响，仅切换同步目标。'
-                : '还没有现成的多维表格？可一键在飞书中新建并开始自动同步。')),
+                : '还没有现成的多维表格？可一键在飞书中新建并完成首次同步。')),
             h('button', {
               type: 'button',
               className: 'pv-pro-btn secondary',
@@ -642,14 +642,25 @@ function SettingsDialog(props) {
       h('div', { className: 'pv-pro-settings-card' },
         h('label', { className: 'pv-pro-settings-toggle' },
           h('div', { className: 'pv-pro-settings-rowcopy' },
-            h('div', { className: 'pv-pro-settings-rowtitle' }, '编辑或打开页面时自动同步'),
-            h('div', { className: 'pv-pro-settings-rowdesc' }, '打开或切回飞书云词库面板时自动拉取远端变更，本地保存也会即时同步。')),
+            h('div', { className: 'pv-pro-settings-rowtitle' }, '本地与远端自动同步'),
+            h('div', { className: 'pv-pro-settings-rowdesc' }, '统一控制以下双向同步时机，保存后立即生效。'),
+            h('div', { className: 'pv-pro-settings-rowdesc' }, '远端变更：打开或切回词库、窗口重新获得焦点、页面重新可见时检查（面板触发有 15 秒冷却时间）。'),
+            h('div', { className: 'pv-pro-settings-rowdesc' }, '提示词：新建、编辑、快速收藏、导入确认、手记转提示词、删除。'),
+            h('div', { className: 'pv-pro-settings-rowdesc' }, '使用手记：新建、编辑、快速记录、命令记录、导入确认、置顶或取消置顶、删除。'),
+            h('div', { className: 'pv-pro-settings-rowdesc' }, '目录：提示词目录新建、重命名、删除；手记目录重命名或删除且影响已有手记。'),
+            h('div', { className: 'pv-pro-settings-rowdesc' }, '后台：合并连续编辑、自动同步期间发生的后续变更，以及检测到远端表丢失后的自动恢复。'),
+            h('div', { className: 'pv-pro-settings-rowdesc' }, '关闭后，本地仍正常保存，待执行的自动同步会取消，进行中的同步会完成。立即同步、合并关联和新建同步表仍可主动同步。')),
           h('span', { className: 'pv-pro-switch' },
             h('input', {
               type: 'checkbox',
               role: 'switch',
               checked: Boolean(settings.autoSync),
-              onChange: (event) => props.onSettings({ autoSync: event.target.checked }),
+              'aria-label': '本地与远端自动同步',
+              disabled: Boolean(busy),
+              onChange: (event) => {
+                var checked = event.target.checked
+                return run('autoSync', () => props.onSettings({ autoSync: checked }))
+              },
             }),
             h('span', { className: 'pv-pro-switch-track', 'aria-hidden': 'true' }))),
         h('label', { className: 'pv-pro-settings-toggle' },

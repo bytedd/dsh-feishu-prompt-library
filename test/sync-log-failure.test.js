@@ -45,7 +45,7 @@ esac
     revision: 0,
     categories: [],
     prompts: [],
-    settings: { autoSync: false, copyMode: 'content' },
+    settings: { autoSync: true, copyMode: 'content' },
     remote: {
       baseToken: 'bas_test',
       tableId: 'tbl_uncategorized',

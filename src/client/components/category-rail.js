@@ -144,7 +144,7 @@ function CategoryRail(props) {
     : (props.remote.lastError ? 'error' : (props.remote.syncing ? 'warn' : 'ok'))
   var syncText = !(props.remote || {}).linked
     ? (props.localState === 'fresh-empty' ? '本地初始化 · 无远程' : '仅本地 · 未关联远程')
-    : (props.remote.lastError ? '同步失败' : (props.remote.syncing ? '正在同步' : '飞书已同步'))
+    : (props.remote.lastError ? '同步失败' : (props.remote.syncing ? '正在同步' : (props.autoSync === false ? '自动同步已关闭' : '飞书已同步')))
   var syncTime = (props.remote || {}).linked
     ? (props.remote.lastSyncedAt ? relativeTime(props.remote.lastSyncedAt) : '尚未同步')
     : ''
