@@ -12,7 +12,10 @@ function SettingsDialog(props) {
   var settings = state.settings || {}
   var backup = state.backup || {}
   var remoteUrl = safeExternalUrl(remote.url)
-  var syncEntries = Array.isArray(remote.syncLog) ? remote.syncLog.slice().reverse() : []
+  var syncEntries = useMemo(
+    () => (Array.isArray(remote.syncLog) ? remote.syncLog.slice().reverse() : []),
+    [remote.syncLog],
+  )
   var urlHook = useState('')
   var url = urlHook[0]
   var setUrl = urlHook[1]
@@ -46,6 +49,17 @@ function SettingsDialog(props) {
   var dialogRef = useDialogFocus()
   var contentRef = useRef(null)
   var sectionRefs = useRef({})
+  var mountedRef = useRef(true)
+  var busyRef = useRef('')
+  var inFlightRef = useRef(Object.create(null))
+  var snapshotsReqIdRef = useRef(0)
+  var closeRef = useRef(props.onClose)
+  closeRef.current = props.onClose
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
 
   var currentBackupDir = String(backup.dir || '')
   var backupDirDirty = backupDir.trim() !== currentBackupDir
@@ -109,18 +123,25 @@ function SettingsDialog(props) {
 
   async function loadSnapshots() {
     if (typeof props.onListBackups !== 'function') return
+    var reqId = snapshotsReqIdRef.current + 1
+    snapshotsReqIdRef.current = reqId
     setSnapshotsLoading(true)
     try {
       var result = await props.onListBackups()
-      if (result && Array.isArray(result.snapshots)) setSnapshots(result.snapshots)
+      if (mountedRef.current && reqId === snapshotsReqIdRef.current && result && Array.isArray(result.snapshots)) {
+        setSnapshots(result.snapshots)
+      }
     } catch (_) {
       /* Snapshot listing is best-effort inside settings. */
     } finally {
-      setSnapshotsLoading(false)
+      if (mountedRef.current && reqId === snapshotsReqIdRef.current) setSnapshotsLoading(false)
     }
   }
 
   async function run(kind, operation) {
+    if (inFlightRef.current[kind]) return
+    inFlightRef.current[kind] = true
+    busyRef.current = kind
     setBusy(kind)
     try {
       await operation()
@@ -129,7 +150,13 @@ function SettingsDialog(props) {
         props.onToast(error && error.message ? error.message : '设置失败')
       }
     } finally {
-      setBusy('')
+      delete inFlightRef.current[kind]
+      if (busyRef.current === kind) {
+        var remaining = Object.keys(inFlightRef.current)
+        var nextBusy = remaining.length ? remaining[remaining.length - 1] : ''
+        busyRef.current = nextBusy
+        if (mountedRef.current) setBusy(nextBusy)
+      }
     }
   }
 
@@ -143,7 +170,9 @@ function SettingsDialog(props) {
 
   useEffect(() => {
     function onKey(event) {
-      if (event.key === 'Escape' && !confirmNew && !linkChoice && !restoreTarget) props.onClose()
+      if (event.key === 'Escape' && !busyRef.current && !confirmNew && !linkChoice && !restoreTarget) {
+        if (typeof closeRef.current === 'function') closeRef.current()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -226,7 +255,7 @@ function SettingsDialog(props) {
 
   var storeFilePath = '~/.dsh/feishu-prompt-library/store.json'
 
-  return h('div', { className: 'pv-pro-modalwrap', onPointerDown: (event) => { if (event.target === event.currentTarget) props.onClose() } },
+  return h('div', { className: 'pv-pro-modalwrap', onPointerDown: (event) => { if (event.target === event.currentTarget && !busy) props.onClose() } },
     h('section', {
       className: 'pv-pro-modal pv-pro-settings-modal',
       role: 'dialog',
@@ -242,7 +271,7 @@ function SettingsDialog(props) {
         h('span', { className: 'pv-pro-settings-pill ' + syncStatus.tone },
           h('span', { className: 'pv-pro-settings-navdot ' + syncStatus.tone }),
           syncStatus.label),
-        h('button', { type: 'button', className: 'pv-pro-iconbtn', title: '关闭', 'aria-label': '关闭设置', onClick: props.onClose }, h(Icon, { name: 'close', size: 17 })))),
+        h('button', { type: 'button', className: 'pv-pro-iconbtn', title: '关闭', 'aria-label': '关闭设置', disabled: Boolean(busy), onClick: props.onClose }, h(Icon, { name: 'close', size: 17 })))),
     h('div', { className: 'pv-pro-settings-shell' },
       h('nav', { className: 'pv-pro-settings-nav', 'aria-label': '设置分组' },
         navItems.map((item) => h('button', {
@@ -674,7 +703,11 @@ function SettingsDialog(props) {
               type: 'checkbox',
               role: 'switch',
               checked: settings.copyMode === 'title+content',
-              onChange: (event) => props.onSettings({ copyMode: event.target.checked ? 'title+content' : 'content' }),
+              disabled: Boolean(busy),
+              onChange: (event) => {
+                var nextMode = event.target.checked ? 'title+content' : 'content'
+                return run('copyMode', () => props.onSettings({ copyMode: nextMode }))
+              },
             }),
             h('span', { className: 'pv-pro-switch-track', 'aria-hidden': 'true' }))))))),
     linkChoice ? h(LinkModeDialog, {
@@ -714,102 +747,4 @@ function SettingsDialog(props) {
         })
       },
     }) : null))
-}
-
-function LinkModeDialog(props) {
-  var info = props.info || {}
-  var dialogRef = useDialogFocus()
-  useEffect(() => {
-    function onKey(event) {
-      if (event.key === 'Escape') props.onCancel()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
-  var readable = info.ok !== false && info.readable !== false
-  var localKnown = typeof info.localCount === 'number'
-  var localCount = Number(info.localCount) || 0
-  var localNoteCount = Number(info.localNoteCount) || 0
-  var remoteCount = Number(info.remoteCount) || 0
-  var remoteNoteCount = Number(info.remoteNoteCount) || 0
-  var hasNotes = localNoteCount > 0 || remoteNoteCount > 0
-  var canOverwrite = Boolean(readable && info.overwriteAvailable)
-  var blockedReason = !readable
-    ? (info.message || '远端读取失败')
-    : (info.reason || '远端不是标准词库结构')
-
-  return h('div', { className: 'pv-pro-modalwrap', onPointerDown: (event) => { if (event.target === event.currentTarget) props.onCancel() } },
-    h('section', { className: 'pv-pro-modal pv-pro-confirm pv-pro-linkmode', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'pv-pro-linkmode-title', ref: dialogRef },
-      h('div', {
-        className: 'pv-pro-confirm-icon',
-        style: { color: 'var(--accent)', background: 'var(--accent-pale)' },
-      }, h(Icon, { name: 'external', size: 18 })),
-      h('h2', { id: 'pv-pro-linkmode-title' }, '关联这张多维表格？'),
-      h('div', { className: 'pv-pro-linkmode-counts' },
-        h('div', { className: 'pv-pro-linkmode-count' },
-          h('b', null, localKnown ? (localCount + ' 条' + (hasNotes ? ' · 手记 ' + localNoteCount + ' 条' : '')) : '未知'),
-          h('span', null, '本地词库')),
-        h('div', { className: 'pv-pro-linkmode-count' },
-          h('b', null, readable ? (remoteCount + ' 条' + (hasNotes ? ' · 手记 ' + remoteNoteCount + ' 条' : '')) : '读取失败'),
-          h('span', null, readable ? '远端词库（' + (Number(info.tableCount) || 0) + ' 张数据表）' : '远端词库'))),
-      h('div', { className: 'pv-pro-linkmode-option' },
-        h('strong', null, '合并'),
-        h('span', null, '保留本地内容：远端记录拉回本地，本地记录推送到远端。')),
-      h('div', { className: 'pv-pro-linkmode-option' },
-        h('strong', null, '用远端覆盖本地'),
-        h('span', null, '只改本地：关联后本地词库与远端完全一致。本地独有的内容会先备份再移除，不会向远端写入任何内容，也不改远端结构。')),
-      canOverwrite ? null : h('div', { className: 'pv-pro-linkmode-blocked' }, '「用远端覆盖本地」不可用：' + blockedReason + '。本地数据和远端配置都不会改变。'),
-      h('div', { className: 'pv-pro-confirm-actions' },
-        h('button', { type: 'button', className: 'pv-pro-btn secondary', disabled: props.busy, onClick: props.onCancel }, '取消'),
-        h('button', { type: 'button', className: 'pv-pro-btn primary', disabled: props.busy, onClick: () => props.onChoose('merge') }, props.busy ? '处理中…' : '合并'),
-        h('button', {
-          type: 'button',
-          className: 'pv-pro-btn danger',
-          disabled: props.busy || !canOverwrite,
-          title: canOverwrite ? '' : blockedReason,
-          onClick: () => props.onChoose('overwrite'),
-        }, props.busy ? '处理中…' : '用远端覆盖本地'))))
-}
-
-function ConfirmDialog(props) {
-  var dialogRef = useDialogFocus()
-  useEffect(() => {
-    function onKey(event) {
-      if (event.key === 'Escape') props.onCancel()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
-  return h('div', { className: 'pv-pro-modalwrap', onPointerDown: (event) => { if (event.target === event.currentTarget) props.onCancel() } },
-    h('section', { className: 'pv-pro-modal pv-pro-confirm', role: 'alertdialog', 'aria-modal': 'true', ref: dialogRef },
-      h('div', {
-        className: 'pv-pro-confirm-icon',
-        style: props.danger === false ? { color: 'var(--accent)', background: 'var(--accent-pale)' } : undefined,
-      }, h(Icon, { name: props.danger === false ? 'plus' : 'trash', size: 18 })),
-      h('h2', null, props.title),
-      h('p', null, props.description),
-      h('div', { className: 'pv-pro-confirm-actions' },
-        h('button', { type: 'button', className: 'pv-pro-btn secondary', onClick: props.onCancel }, '取消'),
-        h('button', { type: 'button', className: 'pv-pro-btn ' + (props.danger === false ? 'primary' : 'danger'), disabled: props.busy, onClick: props.onConfirm }, props.busy ? '处理中…' : props.confirmLabel))))
-}
-
-function NoticeDialog(props) {
-  var dialogRef = useDialogFocus()
-  useEffect(() => {
-    function onKey(event) {
-      if (event.key === 'Escape') props.onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
-  return h('div', { className: 'pv-pro-modalwrap', onPointerDown: (event) => { if (event.target === event.currentTarget) props.onClose() } },
-    h('section', { className: 'pv-pro-modal pv-pro-confirm', role: 'alertdialog', 'aria-modal': 'true', ref: dialogRef },
-      h('div', { className: 'pv-pro-confirm-icon' }, h(Icon, { name: 'close', size: 18 })),
-      h('h2', null, props.title),
-      h('p', null, props.description),
-      h('div', { className: 'pv-pro-confirm-actions' },
-        h('button', { type: 'button', className: 'pv-pro-btn primary', onClick: props.onClose }, props.confirmLabel || '知道了'))))
 }

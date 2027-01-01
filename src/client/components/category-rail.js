@@ -50,23 +50,25 @@ function CategoryRail(props) {
   }, [menu])
 
   function submitAdd() {
+    if (cancelAddRef.current) return
+    cancelAddRef.current = true
     var name = draft.trim()
     if (name) {
       if (mode === 'notes') props.onCreateNoteCategory && props.onCreateNoteCategory(name)
       else props.onCreateCategory(name)
     }
-    cancelAddRef.current = false
     setDraft('')
     setAdding(false)
   }
 
   function submitRename(id) {
+    if (cancelRenameRef.current) return
+    cancelRenameRef.current = true
     var name = renameText.trim()
     if (name) {
       if (mode === 'notes') props.onRenameNoteCategory && props.onRenameNoteCategory(id, name)
       else props.onRenameCategory(id, name)
     }
-    cancelRenameRef.current = false
     setRenaming('')
     setRenameText('')
   }

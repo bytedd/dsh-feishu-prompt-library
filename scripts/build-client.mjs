@@ -16,6 +16,7 @@ export const CLIENT_MODULES = [
   'components/note-card.js',
   'components/editor-drawer.js',
   'components/import-panel.js',
+  'components/dialogs.js',
   'components/settings-dialog.js',
   'app.js',
 ]

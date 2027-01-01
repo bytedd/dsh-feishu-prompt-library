@@ -54,7 +54,14 @@ function ImportPanel(props) {
   var saveRef = useRef(null)
   var fileRef = useRef(null)
   var startedRef = useRef(false)
+  var mountedRef = useRef(true)
+  var analyzeSeqRef = useRef(0)
   var dialogRef = useDialogFocus()
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
 
   async function analyze(sourceOverride) {
     var source = sourceOverride || (image
@@ -69,6 +76,8 @@ function ImportPanel(props) {
       setError('请先粘贴内容、链接或选择图片')
       return
     }
+    var reqId = analyzeSeqRef.current + 1
+    analyzeSeqRef.current = reqId
     setPhase('analyzing')
     setError('')
     try {
@@ -77,6 +86,7 @@ function ImportPanel(props) {
         source: source,
         instruction: request.instruction || '',
       })
+      if (!mountedRef.current || reqId !== analyzeSeqRef.current) return
       if (!data.ok || !data.draft) throw new Error(data.message || (isNote ? '生成手记失败' : '生成提示词失败'))
       var nextDraft = {
         ...data.draft,
@@ -87,6 +97,7 @@ function ImportPanel(props) {
       setTagsText(Array.isArray(data.draft.tags) ? data.draft.tags.join(', ') : '')
       setPhase('review')
     } catch (failure) {
+      if (!mountedRef.current || reqId !== analyzeSeqRef.current) return
       setError(failure.message)
       setPhase('error')
     }
@@ -137,7 +148,7 @@ function ImportPanel(props) {
             content: draft.content,
           },
         })
-      if (data.state) props.onState(data.state)
+      assertApiOk(data, '保存失败', props.onState)
       props.onToast(isNote ? '已记入使用手记' : '已加入飞书云词库')
       props.onClose()
     } catch (failure) {
@@ -198,11 +209,20 @@ function ImportPanel(props) {
               accept: 'image/png,image/jpeg,image/webp,image/gif',
               onChange: (event) => {
                 var file = event.target.files && event.target.files[0]
+                event.target.value = ''
                 if (file) chooseImage(file)
               },
             }),
             h('button', { type: 'button', className: 'pv-pro-btn secondary', onClick: () => fileRef.current && fileRef.current.click() }, '选择图片'),
             fileName ? h('span', { className: 'pv-pro-hint' }, '已选择：' + fileName) : null,
+            image ? h('button', {
+              type: 'button',
+              className: 'pv-pro-btn text',
+              onClick: () => {
+                setImage(null)
+                setFileName('')
+              },
+            }, '清除图片') : null,
             h('span', { style: { flex: 1 } }),
             h('button', { type: 'button', className: 'pv-pro-btn primary', onClick: () => analyze() }, '开始整理'))) :
         phase === 'analyzing' ? h('div', { className: 'pv-pro-import-status' },
@@ -217,7 +237,7 @@ function ImportPanel(props) {
               source && source.title ? h('span', null, source.title) : null,
               source && source.url ? h('span', null, source.url) : null),
             source && source.excerpt ? h('div', { className: 'pv-pro-hint' }, source.excerpt + (source.excerpt.length >= 240 ? '…' : '')) : null,
-            (draft && draft.warnings || []).map((warning) => h('div', { className: 'pv-pro-import-warning', key: warning }, warning)),
+            (draft && draft.warnings || []).map((warning, idx) => h('div', { className: 'pv-pro-import-warning', key: warning + '-' + idx }, warning)),
             h('label', { className: 'pv-pro-field' },
               h('span', { className: 'pv-pro-label' }, '标题'),
               h('input', { className: 'pv-pro-input', value: draft ? draft.title : '', onChange: (event) => setDraft({ ...draft, title: event.target.value }) })),

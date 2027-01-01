@@ -123,6 +123,7 @@ function NoteQuickCapture(props) {
   var savingRef = useRef(false)
   var boxRef = useRef(null)
   var bodyRef = useRef(null)
+  var focusTimerRef = useRef(null)
   var draftPersistence = useCaptureDraftPersistence('note', {
     title: title,
     content: content,
@@ -131,6 +132,10 @@ function NoteQuickCapture(props) {
     pinned: pinned,
     expanded: expanded,
   })
+
+  useEffect(() => () => {
+    if (focusTimerRef.current) clearTimeout(focusTimerRef.current)
+  }, [])
 
   useEffect(() => {
     if (shouldCollapseCapture({ title: title, content: content, tags: tags })) {
@@ -145,13 +150,23 @@ function NoteQuickCapture(props) {
         setExpanded(false)
       }
     }
+    function onKey(event) {
+      if (event.key === 'Escape' && shouldCollapseCapture({ title: title, content: content, tags: tags })) {
+        setExpanded(false)
+      }
+    }
     document.addEventListener('pointerdown', onPointerDown, true)
-    return () => document.removeEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('keydown', onKey)
+    }
   }, [expanded, title, content, tags])
 
   function open() {
     setExpanded(true)
-    setTimeout(() => { if (bodyRef.current) bodyRef.current.focus() }, 20)
+    if (focusTimerRef.current) clearTimeout(focusTimerRef.current)
+    focusTimerRef.current = setTimeout(() => { if (bodyRef.current) bodyRef.current.focus() }, 20)
   }
 
   async function save() {
@@ -188,7 +203,7 @@ function NoteQuickCapture(props) {
         }
       }
       var data = await api('/note', { note: payload })
-      if (data.state) props.onState(data.state)
+      assertApiOk(data, '保存失败', props.onState)
       if (draftPersistence.clearIfCurrent(submittedDraft)) {
         setTitle('')
         setContent('')

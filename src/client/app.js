@@ -57,6 +57,10 @@ function App() {
   var pinningNotes = pinningHook[0]
   var setPinningNotes = pinningHook[1]
   var pinningRef = useRef(Object.create(null))
+  var confirmBusyRef = useRef(false)
+  var authorizingRef = useRef(false)
+  var syncingActionRef = useRef(false)
+  var linkingDiscoveredRef = useRef(false)
   var toastTimer = useRef(null)
   var latestRevisionRef = useRef(-1)
   var latestStateSeqRef = useRef(-1)
@@ -73,7 +77,9 @@ function App() {
     var seq = Number(nextState.stateSeq)
     var hasSeq = Number.isFinite(seq) && seq > 0
     if (rev < latestRevisionRef.current) return
-    if (rev === latestRevisionRef.current && hasSeq && seq < latestStateSeqRef.current) return
+    if (rev === latestRevisionRef.current && hasSeq) {
+      if (seq <= latestStateSeqRef.current) return
+    }
     latestRevisionRef.current = rev
     if (hasSeq) latestStateSeqRef.current = seq
     setState(nextState)
@@ -182,6 +188,7 @@ function App() {
     var checking = false
     async function claimPending() {
       if (checking) return
+      if (typeof document !== 'undefined' && document.hidden === true) return
       checking = true
       try {
         var pending = await api('/import/pending')
@@ -222,17 +229,35 @@ function App() {
   var noteCategories = (state && state.noteCategories) || []
   var prompts = (state && state.prompts) || []
   var notes = (state && state.notes) || []
-  var categoryOptions = [{ value: '', label: '未分类' }].concat(categories.map((cat) => ({ value: cat.id, label: cat.name })))
-  var noteCategoryOptions = [{ value: '', label: '未分类' }].concat(noteCategories.map((cat) => ({ value: cat.id, label: cat.name })))
+  var categoryOptions = useMemo(
+    () => [{ value: '', label: '未分类' }].concat(categories.map((cat) => ({ value: cat.id, label: cat.name }))),
+    [categories],
+  )
+  var noteCategoryOptions = useMemo(
+    () => [{ value: '', label: '未分类' }].concat(noteCategories.map((cat) => ({ value: cat.id, label: cat.name }))),
+    [noteCategories],
+  )
+  var categoryNameMap = useMemo(() => {
+    var map = Object.create(null)
+    for (var i = 0; i < categories.length; i += 1) {
+      if (categories[i] && categories[i].id) map[categories[i].id] = categories[i].name || ''
+    }
+    return map
+  }, [categories])
+  var noteCategoryNameMap = useMemo(() => {
+    var map = Object.create(null)
+    for (var i = 0; i < noteCategories.length; i += 1) {
+      if (noteCategories[i] && noteCategories[i].id) map[noteCategories[i].id] = noteCategories[i].name || ''
+    }
+    return map
+  }, [noteCategories])
 
   function categoryName(id) {
-    var found = categories.filter((cat) => cat.id === id)[0]
-    return found ? found.name : ''
+    return (id && categoryNameMap[id]) || ''
   }
 
   function noteCategoryName(id) {
-    var found = noteCategories.filter((cat) => cat.id === id)[0]
-    return found ? found.name : ''
+    return (id && noteCategoryNameMap[id]) || ''
   }
 
   var hasUncategorizedPrompts = useMemo(() => hasUncategorizedItems(prompts, categories), [prompts, categories])
@@ -337,7 +362,7 @@ function App() {
       var promoted = Boolean(editor && editor.promotedFromNote)
       payload.title = String(payload.title || '').slice(0, 30)
       var data = await api('/prompt', { prompt: payload })
-      if (data.state) applyState(data.state)
+      assertApiOk(data, '保存失败', applyState)
       setEditor(null)
       if (aiFailure) {
         toast('已按未设置标题和分类保存')
@@ -368,7 +393,7 @@ function App() {
         if (enriched.aiFailed) aiFailure = formatAiMetadataFailure('note', enriched.aiError)
       }
       var data = await api('/note', { note: payload })
-      if (data.state) applyState(data.state)
+      assertApiOk(data, '保存失败', applyState)
       setNoteEditor(null)
       if (aiFailure) {
         toast('已按未设置标题和分类保存')
@@ -389,7 +414,7 @@ function App() {
       var nextPinned = !note.pinned
       var payload = buildNotePayload({ ...note, pinned: nextPinned })
       var data = await api('/note', { note: payload })
-      if (data.state) applyState(data.state)
+      assertApiOk(data, '操作失败', applyState)
       toast(nextPinned ? '已置顶' : '已取消置顶')
     } catch (error) {
       toast('操作失败：' + error.message)
@@ -417,31 +442,37 @@ function App() {
   }
 
   async function deleteConfirmed() {
-    if (!confirmDialog || confirmBusy) return
+    if (!confirmDialog || confirmBusyRef.current) return
+    var target = confirmDialog
+    confirmBusyRef.current = true
     setConfirmBusy(true)
     try {
       var data
-      if (confirmDialog.kind === 'prompt') {
-        data = await api('/prompt/delete', { id: confirmDialog.item.id })
-      } else if (confirmDialog.kind === 'note') {
-        data = await api('/note/delete', { id: confirmDialog.item.id })
-      } else if (confirmDialog.kind === 'note-category') {
-        data = await api('/note-category', { action: 'delete', id: confirmDialog.item.id })
-        if (noteFilter.categoryId === confirmDialog.item.id) setNoteFilter({ ...noteFilter, categoryId: 'all' })
+      if (target.kind === 'prompt') {
+        data = await api('/prompt/delete', { id: target.item.id })
+      } else if (target.kind === 'note') {
+        data = await api('/note/delete', { id: target.item.id })
+      } else if (target.kind === 'note-category') {
+        data = await api('/note-category', { action: 'delete', id: target.item.id })
       } else {
-        data = await api('/category', { action: 'delete', id: confirmDialog.item.id })
-        if (filter.categoryId === confirmDialog.item.id) setFilter({ ...filter, categoryId: 'all' })
+        data = await api('/category', { action: 'delete', id: target.item.id })
       }
-      if (data.state) applyState(data.state)
-      toast(confirmDialog.kind === 'prompt'
+      assertApiOk(data, '删除失败', applyState)
+      if (target.kind === 'note-category') {
+        setNoteFilter((prev) => (prev.categoryId === target.item.id ? { ...prev, categoryId: 'all' } : prev))
+      } else if (target.kind === 'category') {
+        setFilter((prev) => (prev.categoryId === target.item.id ? { ...prev, categoryId: 'all' } : prev))
+      }
+      toast(target.kind === 'prompt'
         ? '提示词已删除'
-        : (confirmDialog.kind === 'note'
+        : (target.kind === 'note'
           ? '使用手记已删除'
-          : (confirmDialog.kind === 'note-category' ? '目录已删除，手记已移到未分类' : '目录已删除，提示词已移到未分类')))
+          : (target.kind === 'note-category' ? '目录已删除，手记已移到未分类' : '目录已删除，提示词已移到未分类')))
       setConfirmDialog(null)
     } catch (error) {
       toast('删除失败：' + error.message)
     } finally {
+      confirmBusyRef.current = false
       setConfirmBusy(false)
     }
   }
@@ -449,7 +480,7 @@ function App() {
   async function createCategory(name) {
     try {
       var data = await api('/category', { action: 'create', name: name })
-      if (data.state) applyState(data.state)
+      assertApiOk(data, '创建目录失败', applyState)
       toast('目录已创建')
     } catch (error) {
       toast('创建目录失败：' + error.message)
@@ -459,7 +490,7 @@ function App() {
   async function renameCategory(id, name) {
     try {
       var data = await api('/category', { action: 'rename', id: id, name: name })
-      if (data.state) applyState(data.state)
+      assertApiOk(data, '重命名失败', applyState)
       toast('目录名称已更新')
     } catch (error) {
       toast('重命名失败：' + error.message)
@@ -469,7 +500,7 @@ function App() {
   async function createNoteCategory(name) {
     try {
       var data = await api('/note-category', { action: 'create', name: name })
-      if (data.state) applyState(data.state)
+      assertApiOk(data, '创建目录失败', applyState)
       toast('目录已创建')
     } catch (error) {
       toast('创建目录失败：' + error.message)
@@ -479,7 +510,7 @@ function App() {
   async function renameNoteCategory(id, name) {
     try {
       var data = await api('/note-category', { action: 'rename', id: id, name: name })
-      if (data.state) applyState(data.state)
+      assertApiOk(data, '重命名失败', applyState)
       toast('目录名称已更新')
     } catch (error) {
       toast('重命名失败：' + error.message)
@@ -565,6 +596,8 @@ function App() {
   }
 
   async function syncNow() {
+    if (syncingActionRef.current) return
+    syncingActionRef.current = true
     toast('正在同步…')
     try {
       var data = await api('/sync', { reason: 'manual' })
@@ -572,10 +605,14 @@ function App() {
       toast(data.ok ? syncSuccessMessage({ ...data, reason: mode === 'notes' ? 'note-save' : 'manual' }) : ('同步失败：' + (data.message || '')))
     } catch (error) {
       toast('同步失败：' + error.message)
+    } finally {
+      syncingActionRef.current = false
     }
   }
 
   async function startLogin() {
+    if (authorizingRef.current) return
+    authorizingRef.current = true
     setAuthorizing(true)
     try {
       var data = await api('/lark/login', {})
@@ -593,6 +630,7 @@ function App() {
     } catch (error) {
       toast('获取授权链接失败：' + error.message)
     } finally {
+      authorizingRef.current = false
       setAuthorizing(false)
     }
   }
@@ -707,10 +745,13 @@ function App() {
       onSettings: () => setSettingsOpen(true),
       onSync: syncNow,
       onSyncDiscovered: async (url) => {
+        if (linkingDiscoveredRef.current) return
+        linkingDiscoveredRef.current = true
         setLinkingDiscovered(true)
         try {
           await linkRemote(url, 'merge')
         } finally {
+          linkingDiscoveredRef.current = false
           setLinkingDiscovered(false)
         }
       },
@@ -899,6 +940,7 @@ function startPendingImportWatcher(ctx) {
   var openedId = ''
   async function check() {
     if (checking || disposed) return
+    if (typeof document !== 'undefined' && document.hidden === true) return
     checking = true
     try {
       var result = await api('/import/pending')

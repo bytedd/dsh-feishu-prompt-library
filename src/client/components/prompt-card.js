@@ -84,6 +84,7 @@ function QuickCapture(props) {
   var busyRef = useRef(false)
   var ref = useRef(null)
   var contentRef = useRef(null)
+  var focusTimerRef = useRef(null)
   var draftPersistence = useCaptureDraftPersistence('prompt', {
     title: title,
     content: content,
@@ -91,6 +92,10 @@ function QuickCapture(props) {
     categoryId: categoryId,
     expanded: expanded,
   })
+
+  useEffect(() => () => {
+    if (focusTimerRef.current) clearTimeout(focusTimerRef.current)
+  }, [])
 
   useEffect(() => {
     if (!String(content || '').trim() && !String(title || '').trim() && !String(tags || '').trim()) {
@@ -118,7 +123,8 @@ function QuickCapture(props) {
 
   function openCapture() {
     setExpanded(true)
-    setTimeout(() => { if (contentRef.current) contentRef.current.focus() }, 0)
+    if (focusTimerRef.current) clearTimeout(focusTimerRef.current)
+    focusTimerRef.current = setTimeout(() => { if (contentRef.current) contentRef.current.focus() }, 0)
   }
 
   async function submit(event) {
@@ -148,7 +154,7 @@ function QuickCapture(props) {
       }
       payload.title = String(payload.title || '').slice(0, 30)
       var data = await api('/prompt', { prompt: payload })
-      if (data.state) props.onState(data.state)
+      assertApiOk(data, '保存失败', props.onState)
       if (draftPersistence.clearIfCurrent(submittedDraft)) {
         setTitle('')
         setContent('')

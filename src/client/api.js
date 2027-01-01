@@ -25,6 +25,14 @@ async function api(path, body) {
   return data || { ok: false, message: '服务返回了空响应' }
 }
 
+function assertApiOk(data, fallbackMessage, onState) {
+  if (data && data.state && typeof onState === 'function') onState(data.state)
+  if (!data || data.ok === false) {
+    throw new Error((data && data.message) || fallbackMessage || '操作失败')
+  }
+  return data
+}
+
 function hasSelectableCategories(categoryOptions) {
   var list = Array.isArray(categoryOptions) ? categoryOptions : []
   for (var i = 0; i < list.length; i += 1) {
@@ -214,6 +222,7 @@ function trapDialogKey(event, container, activeElement) {
 function useDialogFocus() {
   var ref = useRef(null)
   useEffect(() => {
+    if (typeof document === 'undefined') return undefined
     var previous = document.activeElement
     var container = ref.current
     if (!container) return undefined
@@ -229,7 +238,10 @@ function useDialogFocus() {
     return () => {
       clearTimeout(timer)
       container.removeEventListener('keydown', onKey)
-      if (previous && typeof previous.focus === 'function') previous.focus()
+      if (previous && typeof previous.focus === 'function'
+        && (!document.contains || document.contains(previous))) {
+        previous.focus()
+      }
     }
   }, [])
   return ref
@@ -256,8 +268,8 @@ function safeExternalUrl(value) {
 
 function relativeTime(ts) {
   if (!ts) return ''
-  var diff = Date.now() - ts
-  if (diff < 60000) return '刚刚'
+  var diff = Date.now() - Number(ts)
+  if (!Number.isFinite(diff) || diff < 60000) return '刚刚'
   if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前'
   if (diff < 86400000) return Math.floor(diff / 3600000) + ' 小时前'
   if (diff < 2592000000) return Math.floor(diff / 86400000) + ' 天前'
